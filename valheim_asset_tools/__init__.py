@@ -1,1 +1,1 @@
-"""A template package for Python repositories."""
+"""Tools for inspecting Valheim's prefabs, meshes and scripts from the game's asset bundles."""

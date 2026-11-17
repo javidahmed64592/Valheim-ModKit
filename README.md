@@ -1,21 +1,176 @@
 [![Python](https://img.shields.io/badge/Python-3.13-3776AB.svg?style=flat&logo=python&logoColor=ffd343)](https://docs.python.org/3.13/)
-[![CI](https://img.shields.io/github/actions/workflow/status/javidahmed64592/template-python/ci.yml?branch=main&style=flat-square&label=CI&logo=github)](https://github.com/javidahmed64592/template-python/actions/workflows/ci.yml)
-[![Build](https://img.shields.io/github/actions/workflow/status/javidahmed64592/template-python/build.yml?branch=main&style=flat-square&label=Build&logo=github)](https://github.com/javidahmed64592/template-python/actions/workflows/build.yml)
-[![Docs](https://img.shields.io/github/actions/workflow/status/javidahmed64592/template-python/docs.yml?branch=main&style=flat-square&label=Docs&logo=github)](https://github.com/javidahmed64592/template-python/actions/workflows/docs.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/javidahmed64592/valheim-assettools/ci.yml?branch=main&style=flat-square&label=CI&logo=github)](https://github.com/javidahmed64592/valheim-assettools/actions/workflows/ci.yml)
+[![Build](https://img.shields.io/github/actions/workflow/status/javidahmed64592/valheim-assettools/build.yml?branch=main&style=flat-square&label=Build&logo=github)](https://github.com/javidahmed64592/valheim-assettools/actions/workflows/build.yml)
+[![Docs](https://img.shields.io/github/actions/workflow/status/javidahmed64592/valheim-assettools/docs.yml?branch=main&style=flat-square&label=Docs&logo=github)](https://github.com/javidahmed64592/valheim-assettools/actions/workflows/docs.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 <!-- omit from toc -->
-# Template Python Repository
-This repository can be used as a template for a Python application.
+# Valheim Asset Tools
+
+Command-line tools for inspecting Valheim's prefabs, meshes and scripts straight from the game's asset bundles.
+They answer questions the decompiled code can't, because the answers are set in the Unity editor.
+Examples: how a piece's hierarchy is built, where its snap points are, which mesh draws it, what its `Piece` or `WearNTear` fields are, and where detail sits along a beam.
+
+This is a tooling repo for the Valheim mods, not a mod itself.
+It reads the game files in place and never copies game assets into the repo: everything it extracts goes to the git-ignored `out/` folder.
 
 <!-- omit from toc -->
 ## Table of Contents
-- [Implementation Guide](#implementation-guide)
+- [Setup](#setup)
+- [Commands](#commands)
+  - [find](#find)
+  - [prefab](#prefab)
+  - [profile](#profile)
+  - [render](#render)
+  - [export](#export)
+  - [survey](#survey)
+  - [dump](#dump)
+  - [index](#index)
+- [How it works](#how-it-works)
+- [Development](#development)
 - [License](#license)
 
-## Implementation Guide
+## Setup
 
-TODO: Write this section.
+Install the dependencies with [uv](https://docs.astral.sh/uv/):
+
+```sh
+uv sync
+```
+
+Point the tools at the Valheim install, either once in your shell profile or per command with `--game-dir`:
+
+```sh
+export VALHEIM_DIR=/path/to/steamapps/common/Valheim
+```
+
+This is the same variable the mods' `Directory.Build.props` uses.
+Run any command with `uv run valheim-assets <command>`, and add `--help` after a command to see all of its options.
+Add `-v` before the command to log which bundles are loaded.
+
+## Commands
+
+### find
+
+Find assets by a regular expression on their path. By default only prefabs are listed; use `--any` for meshes, textures and sounds.
+
+```sh
+uv run valheim-assets find 'Pieces/.*(beam|pole)'
+uv run valheim-assets find 'shieldgenerator' --any
+```
+
+### prefab
+
+Print a prefab's hierarchy with each node's transform and components:
+- meshes, with vertex counts and whether they're readable at runtime
+- materials and colliders
+- LOD groups and script classes
+- the snap points and beam axis
+
+```sh
+uv run valheim-assets prefab woodiron_beam
+uv run valheim-assets prefab woodiron_beam --root-space   # positions relative to the prefab root
+uv run valheim-assets prefab woodiron_beam --fields       # every field of Piece, WearNTear, ...
+uv run valheim-assets prefab woodiron_beam --json
+```
+
+### profile
+
+Show where a mesh's detail sits along a beam's length. This is the command for shortening pieces without stretching their trims.
+- **Axis:** the line between the two snap points (or the longest side for other pieces).
+- **Rings:** the positions along that axis where vertices sit.
+- **Plain gaps:** spans with no vertices, where the mesh is a straight extrusion and can be shortened without changing any shape.
+- **Texture rate:** how fast the texture runs along each gap, so you can tell whether squashing it squashes the wood grain.
+
+```sh
+uv run valheim-assets profile darkwood_beam
+uv run valheim-assets profile woodiron_beam --bins 40 --min-gap 0.1
+```
+
+### render
+
+Render orthographic previews (front, top, side and iso by default) to `out/renders/<prefab>.png`, textured and with the snap points marked.
+`--gaps` marks the edges of plain gaps and `--rings` marks every ring.
+
+```sh
+uv run valheim-assets render darkwood_beam woodiron_beam --gaps
+uv run valheim-assets render stave_deco_beam_2m --views front iso --size 1400
+```
+
+### export
+
+Export the meshes (most detailed LOD, visible nodes) as OBJ + MTL + PNG textures to `out/models/<prefab>/`, ready for Blender.
+
+```sh
+uv run valheim-assets export woodiron_beam
+uv run valheim-assets export woodiron_beam --hidden --all-lods   # also snow caps, worn variants and every LOD
+```
+
+### survey
+
+Summarise many prefabs in one table. Each row shows:
+- the length between snap points
+- mesh nodes and vertex count
+- rings and the longest plain gap
+- whether the meshes are readable, and whether vanilla scales them by node
+- materials and build cost
+
+The `kind` column suggests how the piece could be shortened:
+
+| kind | Meaning | What to do |
+| ---- | ------- | ---------- |
+| `scaled-cube` | Vanilla already resizes a simple mesh by node scale | Scaling is safe |
+| `plain` | One plain span covers most of the length | Shorten that span |
+| `detailed` | Detail is spread along the length | Crop or rebuild |
+
+```sh
+uv run valheim-assets survey 'GameElements/Pieces/[^/]*(beam|pole)[^/]*$'
+uv run valheim-assets survey 'Pieces/woodiron' --json
+```
+
+### dump
+
+Dump the fields of script components by class (`Piece`, `WearNTear`, `ItemDrop`, `Recipe`, ...) as JSON, with pointers resolved to names.
+It scans bundle `c4210710` (most pieces and items) by default, or one prefab with `--prefab`.
+
+```sh
+uv run valheim-assets dump Piece --prefab woodiron_beam --fields m_name,m_category,m_resources
+uv run valheim-assets dump ItemDrop --match Wood --fields m_itemData > out/wood.json
+uv run valheim-assets dump Recipe --no-resolve > out/recipes.json
+```
+
+### index
+
+Rebuild the cached index of which bundle holds which file. This normally happens automatically the first time the tools run after a game update.
+
+```sh
+uv run valheim-assets index
+```
+
+## How it works
+
+- **Finding assets:** `valheim_Data/StreamingAssets/SoftRef/manifest_extended` lists every asset's path and bundle, and the bundles each bundle depends on.
+  The real content is in the ~800 hashed bundles under `SoftRef/Bundles/`. Most pieces, items and recipes are in `c4210710`.
+- **Cross-bundle references:** objects point at other bundles by `CAB-...` name (for example every script's MonoScript is in bundle `86c3d76e`).
+  The tools read each bundle's small directory block once to map CAB names to bundle files.
+  The map is cached in `~/.cache/valheim-asset-tools/` and rebuilt when the game's `SoftRef/hash` changes.
+  Referenced bundles are then loaded only when something points into them.
+- **Names:** script classes, tags (e.g. `snappoint`, `leaky`) and layers (e.g. `piece`) are resolved to names. Tag and layer names come from the TagManager in `globalgamemanagers`.
+- **Geometry:** meshes are decoded with UnityPy and placed in prefab-root space.
+  The root's own transform is ignored, so positions match `localPosition` of the root's children in mod code. Coordinates are Unity's (left-handed); OBJ export mirrors X for Blender.
+
+## Development
+
+```sh
+uv sync --extra dev
+uv run ruff format .
+uv run ruff check .
+uv run ty check .
+uv run pytest
+uv run bandit -r valheim_asset_tools/
+```
+
+The tests use small stand-ins for UnityPy objects (`tests/fakes.py`), so they run without the game installed.
 
 ## License
 

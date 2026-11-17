@@ -2,7 +2,7 @@
 ==============================
 
 Welcome to the |project_name| documentation!
-This template provides a modern Python project structure with comprehensive tooling for development, testing, and deployment.
+Command-line tools for inspecting Valheim's prefabs, meshes and scripts from the game's asset bundles. See the README for usage.
 
 .. note::
    Ensure you enable GitHub Pages in your repository settings to host this documentation online:
@@ -19,7 +19,7 @@ Complete API documentation for all modules and functions.
    :recursive:
    :caption: API Reference
 
-   template_python
+   valheim_asset_tools
 
 Detailed Documentation
 ======================

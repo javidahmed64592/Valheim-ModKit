@@ -5,10 +5,10 @@ from collections.abc import Callable
 import pytest
 from fakes import LAYER_NAMES, TAG_NAMES, FakeReader, Node, beam_prefab
 
-from valheim_asset_tools.analysis import profile_prefab, survey_prefab
-from valheim_asset_tools.mesh import MeshData
-from valheim_asset_tools.prefab import Component, Prefab, read_prefab
-from valheim_asset_tools.report import (
+from valheim_assettools.analysis import profile_prefab, survey_prefab
+from valheim_assettools.mesh import MeshData
+from valheim_assettools.prefab import Component, Prefab, read_prefab
+from valheim_assettools.report import (
     describe_component,
     format_prefab,
     format_profile,

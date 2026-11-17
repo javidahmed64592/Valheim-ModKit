@@ -1758,7 +1758,7 @@ wheels = [
 ]
 
 [[package]]
-name = "valheim-asset-tools"
+name = "valheim-assettools"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

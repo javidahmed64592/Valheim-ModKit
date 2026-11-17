@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from fakes import LAYER_NAMES, TAG_NAMES, FakeReader, Node, beam_prefab, box_mesh, mono_behaviour
 
-from valheim_asset_tools.analysis import (
+from valheim_assettools.analysis import (
     classify,
     iter_script_components,
     piece_summary,
@@ -19,8 +19,8 @@ from valheim_asset_tools.analysis import (
     snap_markers,
     survey_prefab,
 )
-from valheim_asset_tools.mesh import MeshData, length_profile
-from valheim_asset_tools.prefab import Prefab, read_prefab
+from valheim_assettools.mesh import MeshData, length_profile
+from valheim_assettools.prefab import Prefab, read_prefab
 
 PatchMeshes = Callable[[dict[str, MeshData]], None]
 

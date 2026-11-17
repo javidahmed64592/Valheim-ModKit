@@ -17,7 +17,7 @@ from typing import Any
 import numpy as np
 from UnityPy.helpers.MeshHelper import MeshHandler
 
-from valheim_asset_tools.geometry import VectorLike, perpendicular_basis, unit
+from valheim_assettools.geometry import VectorLike, perpendicular_basis, unit
 
 RING_TOLERANCE = 0.002
 

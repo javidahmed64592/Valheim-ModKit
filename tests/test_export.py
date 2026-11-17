@@ -6,10 +6,10 @@ from types import SimpleNamespace
 
 from fakes import LAYER_NAMES, TAG_NAMES, beam_prefab
 
-from valheim_asset_tools.analysis import PlacedMesh, placed_meshes
-from valheim_asset_tools.export import export_obj, obj_text, safe_name
-from valheim_asset_tools.mesh import MeshData
-from valheim_asset_tools.prefab import MaterialInfo, read_prefab
+from valheim_assettools.analysis import PlacedMesh, placed_meshes
+from valheim_assettools.export import export_obj, obj_text, safe_name
+from valheim_assettools.mesh import MeshData
+from valheim_assettools.prefab import MaterialInfo, read_prefab
 
 
 def _meshes(patch_meshes: Callable[[dict[str, MeshData]], None]) -> list[PlacedMesh]:

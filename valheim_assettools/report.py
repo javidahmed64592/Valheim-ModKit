@@ -5,9 +5,9 @@ from typing import Any
 
 import numpy as np
 
-from valheim_asset_tools.analysis import NodeProfile, PrefabProfile, SurveyRow
-from valheim_asset_tools.geometry import fmt_vec
-from valheim_asset_tools.prefab import Component, Prefab, PrefabNode
+from valheim_assettools.analysis import NodeProfile, PrefabProfile, SurveyRow
+from valheim_assettools.geometry import fmt_vec
+from valheim_assettools.prefab import Component, Prefab, PrefabNode
 
 BAR_WIDTH = 30
 UNIT_SCALE = (1.0, 1.0, 1.0)

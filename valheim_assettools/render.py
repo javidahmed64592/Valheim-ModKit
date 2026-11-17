@@ -11,7 +11,7 @@ from typing import Any
 import numpy as np
 from PIL import Image, ImageDraw
 
-from valheim_asset_tools.geometry import unit
+from valheim_assettools.geometry import unit
 
 BACKGROUND = (40, 42, 48)
 LABEL_COLOUR = (230, 230, 230)

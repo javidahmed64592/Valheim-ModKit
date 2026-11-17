@@ -167,7 +167,7 @@ uv run ruff format .
 uv run ruff check .
 uv run ty check .
 uv run pytest
-uv run bandit -r valheim_asset_tools/
+uv run bandit -r valheim_assettools/
 ```
 
 The tests use small stand-ins for UnityPy objects (`tests/fakes.py`), so they run without the game installed.

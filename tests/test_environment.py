@@ -7,10 +7,10 @@ from typing import Any, cast
 import pytest
 from fakes import FakeReader
 
-from valheim_asset_tools import environment as environment_module
-from valheim_asset_tools.environment import Game, GameEnvironment
-from valheim_asset_tools.manifest import AssetLocation
-from valheim_asset_tools.paths import GamePaths
+from valheim_assettools import environment as environment_module
+from valheim_assettools.environment import Game, GameEnvironment
+from valheim_assettools.manifest import AssetLocation
+from valheim_assettools.paths import GamePaths
 
 
 @pytest.fixture

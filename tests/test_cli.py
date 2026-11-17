@@ -10,10 +10,10 @@ from typing import Any
 import pytest
 from fakes import FakeGame, beam_prefab, mono_behaviour
 
-from valheim_asset_tools import cli
-from valheim_asset_tools.cli import build_parser, main
-from valheim_asset_tools.mesh import MeshData
-from valheim_asset_tools.paths import GamePaths
+from valheim_assettools import cli
+from valheim_assettools.cli import build_parser, main
+from valheim_assettools.mesh import MeshData
+from valheim_assettools.paths import GamePaths
 
 
 @dataclass

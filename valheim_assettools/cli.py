@@ -10,7 +10,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-from valheim_asset_tools.analysis import (
+from valheim_assettools.analysis import (
     iter_script_components,
     placed_meshes,
     profile_prefab,
@@ -19,21 +19,21 @@ from valheim_asset_tools.analysis import (
     snap_markers,
     survey_prefab,
 )
-from valheim_asset_tools.bundle_index import load_cab_index
-from valheim_asset_tools.environment import Game
-from valheim_asset_tools.export import export_obj, safe_name
-from valheim_asset_tools.manifest import AssetNotFoundError
-from valheim_asset_tools.paths import DEFAULT_OUTPUT_DIR, GameNotFoundError, GamePaths
-from valheim_asset_tools.prefab import Prefab, read_prefab
-from valheim_asset_tools.render import DEFAULT_VIEWS, VIEWS, render_views
-from valheim_asset_tools.report import (
+from valheim_assettools.bundle_index import load_cab_index
+from valheim_assettools.environment import Game
+from valheim_assettools.export import export_obj, safe_name
+from valheim_assettools.manifest import AssetNotFoundError
+from valheim_assettools.paths import DEFAULT_OUTPUT_DIR, GameNotFoundError, GamePaths
+from valheim_assettools.prefab import Prefab, read_prefab
+from valheim_assettools.render import DEFAULT_VIEWS, VIEWS, render_views
+from valheim_assettools.report import (
     format_prefab,
     format_profile,
     format_survey,
     prefab_json,
     survey_json,
 )
-from valheim_asset_tools.unity import component_fields, object_name
+from valheim_assettools.unity import component_fields, object_name
 
 logger = logging.getLogger(__name__)
 
@@ -285,7 +285,7 @@ def main(argv: Sequence[str] | None = None, *, game_factory: Callable[[GamePaths
         stream=sys.stderr,
     )
     if args.verbose:
-        logging.getLogger("valheim_asset_tools").setLevel(logging.DEBUG)
+        logging.getLogger("valheim_assettools").setLevel(logging.DEBUG)
     try:
         game = game_factory(GamePaths.resolve(args.game_dir))
         return args.handler(game, args)

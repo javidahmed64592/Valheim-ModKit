@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from fakes import MANIFEST_TEXT
 
-from valheim_asset_tools.manifest import AssetLocation, AssetNotFoundError, Manifest, parse_manifest
+from valheim_assettools.manifest import AssetLocation, AssetNotFoundError, Manifest, parse_manifest
 
 
 @pytest.fixture

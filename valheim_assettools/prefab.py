@@ -6,8 +6,8 @@ from typing import Any
 
 import numpy as np
 
-from valheim_asset_tools.geometry import Quat, Vec3, trs_matrix
-from valheim_asset_tools.unity import component_fields, component_kind, object_name
+from valheim_assettools.geometry import Quat, Vec3, trs_matrix
+from valheim_assettools.unity import component_fields, component_kind, object_name
 
 SNAPPOINT_TAG = "snappoint"
 BUILTIN_TAGS = {

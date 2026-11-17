@@ -7,10 +7,10 @@ from typing import Any
 import UnityPy
 from UnityPy.environment import simplify_name
 
-from valheim_asset_tools.bundle_index import load_cab_index
-from valheim_asset_tools.manifest import AssetLocation, Manifest
-from valheim_asset_tools.paths import GamePaths
-from valheim_asset_tools.prefab import BUILTIN_TAGS
+from valheim_assettools.bundle_index import load_cab_index
+from valheim_assettools.manifest import AssetLocation, Manifest
+from valheim_assettools.paths import GamePaths
+from valheim_assettools.prefab import BUILTIN_TAGS
 
 logger = logging.getLogger(__name__)
 

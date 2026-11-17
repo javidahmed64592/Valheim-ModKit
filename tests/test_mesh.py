@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 from fakes import box_mesh
 
-from valheim_asset_tools import mesh as mesh_module
-from valheim_asset_tools.mesh import (
+from valheim_assettools import mesh as mesh_module
+from valheim_assettools.mesh import (
     Gap,
     MeshData,
     find_gaps,

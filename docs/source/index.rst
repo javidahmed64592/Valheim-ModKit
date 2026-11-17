@@ -19,7 +19,7 @@ Complete API documentation for all modules and functions.
    :recursive:
    :caption: API Reference
 
-   valheim_asset_tools
+   valheim_assettools
 
 Detailed Documentation
 ======================

@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from valheim_asset_tools.analysis import PlacedMesh
+from valheim_assettools.analysis import PlacedMesh
 
 SAFE_NAME = re.compile(r"[^A-Za-z0-9_.-]+")
 

@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "valheim-asset-tools"
+name = "valheim-assettools"
 version = "0.1.0"
 description = "Command-line tools for inspecting Valheim's prefabs, meshes and scripts from the game's asset bundles."
 readme = "README.md"
@@ -24,7 +24,7 @@ dependencies = [
 ]
 
 [project.scripts]
-valheim-assets = "valheim_asset_tools.cli:main"
+valheim-assets = "valheim_assettools.cli:main"
 
 [project.optional-dependencies]
 dev = [
@@ -43,7 +43,7 @@ allow-direct-references = true
 
 [tool.hatch.build]
 include = [
-  "valheim_asset_tools/**",
+  "valheim_assettools/**",
 ]
 
 [tool.pytest.ini_options]
@@ -56,7 +56,7 @@ addopts = [
 
 [tool.coverage.run]
 branch = true
-source = ["valheim_asset_tools", "tests"]
+source = ["valheim_assettools", "tests"]
 
 [tool.coverage.report]
 fail_under = 95

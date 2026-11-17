@@ -14,7 +14,7 @@ from typing import BinaryIO
 
 from UnityPy.helpers.CompressionHelper import DECOMPRESSION_MAP
 
-from valheim_asset_tools.paths import GamePaths, cache_dir
+from valheim_assettools.paths import GamePaths, cache_dir
 
 logger = logging.getLogger(__name__)
 

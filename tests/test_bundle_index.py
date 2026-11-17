@@ -7,15 +7,15 @@ from pathlib import Path
 import pytest
 from UnityPy.helpers.CompressionHelper import compress_lz4
 
-from valheim_asset_tools import bundle_index
-from valheim_asset_tools.bundle_index import (
+from valheim_assettools import bundle_index
+from valheim_assettools.bundle_index import (
     BundleFormatError,
     build_cab_index,
     load_cab_index,
     parse_blocks_info,
     read_bundle_directory,
 )
-from valheim_asset_tools.paths import GamePaths, cache_dir
+from valheim_assettools.paths import GamePaths, cache_dir
 
 LZ4HC = 3
 COMBINED = 0x40

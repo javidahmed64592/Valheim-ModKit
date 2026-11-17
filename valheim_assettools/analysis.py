@@ -6,11 +6,11 @@ from typing import Any
 
 import numpy as np
 
-from valheim_asset_tools.geometry import transform_points
-from valheim_asset_tools.mesh import LengthProfile, MeshData, length_profile, project, read_mesh, uv_along_gap
-from valheim_asset_tools.prefab import Prefab, PrefabNode
-from valheim_asset_tools.render import Marker, RenderMesh, texture_array
-from valheim_asset_tools.unity import plain_value
+from valheim_assettools.geometry import transform_points
+from valheim_assettools.mesh import LengthProfile, MeshData, length_profile, project, read_mesh, uv_along_gap
+from valheim_assettools.prefab import Prefab, PrefabNode
+from valheim_assettools.render import Marker, RenderMesh, texture_array
+from valheim_assettools.unity import plain_value
 
 PLAIN_FRACTION = 0.8
 SIMPLE_RING_COUNT = 4

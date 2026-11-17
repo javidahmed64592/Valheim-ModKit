@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from valheim_asset_tools.paths import CACHE_DIR_NAME, GameNotFoundError, GamePaths, cache_dir
+from valheim_assettools.paths import CACHE_DIR_NAME, GameNotFoundError, GamePaths, cache_dir
 
 
 def test_resolve_from_environment(game_dir: Path) -> None:

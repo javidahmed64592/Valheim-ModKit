@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from valheim_asset_tools.geometry import (
+from valheim_assettools.geometry import (
     fmt_vec,
     perpendicular_basis,
     quaternion_to_matrix,

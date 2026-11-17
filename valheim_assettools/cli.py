@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from valheim_assettools.analysis import (
+    CutPlan,
     iter_script_components,
     placed_meshes,
     plan_cut,
@@ -23,6 +24,7 @@ from valheim_assettools.analysis import (
 from valheim_assettools.bundle_index import load_cab_index
 from valheim_assettools.environment import Game
 from valheim_assettools.export import export_obj, safe_name
+from valheim_assettools.icon import cut_icon, piece_icon
 from valheim_assettools.manifest import AssetNotFoundError
 from valheim_assettools.paths import DEFAULT_OUTPUT_DIR, GameNotFoundError, GamePaths
 from valheim_assettools.prefab import Prefab, read_prefab
@@ -184,6 +186,8 @@ def cmd_cut(game: Game, args: argparse.Namespace) -> int:
             results.append(cut_json(plan))
         else:
             print(format_cut(plan, candidates=args.candidates))
+        if args.icon:
+            _write_cut_icon(prefab, plan, args.icon, quiet=args.json)
         if args.no_render:
             continue
         before = render_meshes(plan.original)
@@ -211,6 +215,18 @@ def cmd_cut(game: Game, args: argparse.Namespace) -> int:
     if args.json:
         _print_json(results)
     return 0
+
+
+def _write_cut_icon(prefab: Prefab, plan: CutPlan, out_dir: Path, *, quiet: bool) -> None:
+    icon = piece_icon(prefab)
+    if icon is None:
+        print(f"  {prefab.name}: no icon to cut", file=sys.stderr)
+        return
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / f"{safe_name(prefab.name)}_x{plan.factor:g}.png"
+    cut_icon(icon, plan.cut, plan.length, plan.factor).save(path)
+    if not quiet:
+        print(f"  {path}")
 
 
 def cmd_index(game: Game, args: argparse.Namespace) -> int:
@@ -310,6 +326,7 @@ def _add_cut(commands: Subparsers) -> None:
     cut.add_argument("--views", nargs="+", default=["front", "iso"], choices=sorted(VIEWS), help="Views to draw.")
     cut.add_argument("--size", type=int, default=700, help="Pixels for the original length (default 700).")
     cut.add_argument("--no-render", action="store_true", help="Only print the cut.")
+    cut.add_argument("--icon", type=Path, help="Also write the vanilla icon with the same cut into this folder.")
     cut.add_argument("--json", action="store_true", help="Print JSON.")
     cut.add_argument("--out", type=Path, default=DEFAULT_OUTPUT_DIR / "cuts", help="Output folder.")
     cut.set_defaults(handler=cmd_cut)

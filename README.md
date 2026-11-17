@@ -113,6 +113,7 @@ uv run valheim-assets cut darkwood_beam woodiron_beam                 # half len
 uv run valheim-assets cut darkwood_beam --factor 0.25                 # quarter length
 uv run valheim-assets cut stave_deco_beam_26 --slab 0.9825            # force 3 whole rings, squash the rest
 uv run valheim-assets cut woodiron_beam --at -0.45 --no-render --json  # a given slab start, as JSON
+uv run valheim-assets cut darkwood_beam --icon out/icons --no-render   # also cut the vanilla icon the same way
 ```
 
 ### export

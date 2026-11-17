@@ -45,6 +45,10 @@ class FakeReader:
         """Return the parsed object."""
         return self.obj
 
+    def parse_as_object(self) -> Any:  # noqa: ANN401
+        """Return the parsed object (what UnityPy's PPtr.read calls)."""
+        return self.obj
+
     def read_typetree(self) -> dict[str, Any]:
         """Return the typetree dict."""
         if isinstance(self.typetree, Exception):

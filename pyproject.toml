@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "template-python"
+name = "valheim-asset-tools"
 version = "0.1.0"
 description = "An example pyproject.toml."
 readme = "README.md"
@@ -18,44 +18,27 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
 ]
 dependencies = [
-    "pydantic>=2.14.2",
-    "pyhere>=1.0.3",
+    "template-python @ git+https://github.com/javidahmed64592/template-python.git",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "bandit>=1.9.4",
-    "pip-audit>=2.10.1",
-    "pytest>=9.2.0",
-    "pytest-cov>=7.1.0",
-    "ruff>=0.17.3",
-    "ty>=0.0.96",
-    "uv-align>=0.2.1",
-    "validate-pyproject>=0.27",
+    "template-python[dev] @ git+https://github.com/javidahmed64592/template-python.git",
 ]
 docs = [
-    "furo>=2025.12.19",
-    "linkify-it-py>=2.2.0",
-    "sphinx>=9.2.0",
-    "sphinx-autodoc-typehints>=3.17.4",
-    "sphinx-substitution-extensions>=2026.10.9",
+    "template-python[docs] @ git+https://github.com/javidahmed64592/template-python.git",
 ]
 
 [project.urls]
-repository = "https://github.com/javidahmed64592/template-python"
-documentation = "https://javidahmed64592.github.io/template-python"
-
-[project.scripts]
-ci-pyproject-version = "template_python.workflows:print_version_pyproject"
-ci-pyproject-name = "template_python.workflows:print_name_pyproject"
-ci-uv-lock-version = "template_python.workflows:print_version_uv_lock"
+repository = "https://github.com/javidahmed64592/valheim-assettools"
+documentation = "https://javidahmed64592.github.io/valheim-assettools"
 
 [tool.hatch.metadata]
 allow-direct-references = true
 
 [tool.hatch.build]
 include = [
-  "template_python/**",
+  "valheim_asset_tools/**",
 ]
 
 [tool.pytest.ini_options]
@@ -68,7 +51,7 @@ addopts = [
 
 [tool.coverage.run]
 branch = true
-source = ["template_python", "tests"]
+source = ["valheim_asset_tools", "tests"]
 
 [tool.coverage.report]
 fail_under = 95

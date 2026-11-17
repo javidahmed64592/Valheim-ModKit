@@ -11,7 +11,7 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-from valheim_assettools.cut import Cut
+from valheim_assettools.cut import Cut, KeepSpan, keep_source_position
 from valheim_assettools.prefab import Prefab
 
 ALPHA_THRESHOLD = 16
@@ -82,14 +82,21 @@ def _bilinear(image: np.ndarray, x: np.ndarray, y: np.ndarray) -> np.ndarray:
     return top * (1 - fy) + bottom * fy
 
 
-def cut_icon(icon: Image.Image, cut: Cut, length: float, factor: float) -> Image.Image:
-    """Shorten a beam's icon the same way the mesh is cut.
+def cut_icon(
+    icon: Image.Image,
+    cut: Cut,
+    length: float,
+    factor: float,
+    keep: KeepSpan | None = None,
+) -> Image.Image:
+    """Shorten a beam's icon the same way the mesh is cut (or stretched around a kept span).
 
     Args:
         icon: The vanilla icon (RGBA).
         cut: The slab removed from the mesh (with its squash).
         length: The vanilla beam's length between snap points.
         factor: The new length as a fraction of the old.
+        keep: Keep this span at real size and scale the rest, instead of cutting.
 
     Returns:
         An icon of the same size showing the shortened beam.
@@ -109,7 +116,10 @@ def cut_icon(icon: Image.Image, cut: Cut, length: float, factor: float) -> Image
 
     t_out = along_px * metres_per_pixel
     inside = np.abs(t_out) <= length * factor / 2 + metres_per_pixel / 2
-    t_source = source_position(t_out, length, factor, cut)
+    if keep is not None:
+        t_source = keep_source_position(t_out, length, factor, keep)
+    else:
+        t_source = source_position(t_out, length, factor, cut)
     source = middle + across + (t_source / metres_per_pixel)[..., None] * direction
     sampled = _bilinear(premultiplied, source[..., 0], source[..., 1])
     sampled[~inside] = 0.0

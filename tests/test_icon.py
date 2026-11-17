@@ -8,7 +8,7 @@ from fakes import FakeReader, Node, mono_behaviour
 from PIL import Image
 
 from valheim_assettools import icon as icon_module
-from valheim_assettools.cut import Cut
+from valheim_assettools.cut import Cut, KeepSpan
 from valheim_assettools.icon import beam_axis_in_image, cut_icon, piece_icon, source_position
 from valheim_assettools.prefab import read_prefab
 
@@ -48,6 +48,13 @@ def test_cut_icon_keeps_both_ends() -> None:
     assert int(result[32, opaque.min(), 0]) == pytest.approx(8 * 4, abs=12)
     assert int(result[32, opaque.max(), 0]) == pytest.approx(55 * 4, abs=12)
     assert result[0, 0, 3] == 0
+
+
+def test_cut_icon_keeping_a_span() -> None:
+    """With a kept span the icon is shortened by stretching around it instead of cutting."""
+    result = np.asarray(cut_icon(beam_icon(), Cut(0, 0, 0), 2.0, 0.5, KeepSpan(-0.2, 0.2)))
+    opaque = np.nonzero(result[32, :, 3] > 128)[0]
+    assert opaque.max() - opaque.min() == pytest.approx(23, abs=2)
 
 
 def test_piece_icon(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -11,10 +11,14 @@ from valheim_assettools.cut import (
     DEFAULT_STEP,
     Cut,
     Geometry,
+    KeepSpan,
     choose_cut,
     combined,
     cross_section,
     find_cuts,
+    keep_positions,
+    keep_scale,
+    keep_span,
     plan_removal,
     recentre_offset,
     section_mismatch,
@@ -295,12 +299,41 @@ class CutPlan:
     lod_mismatch: dict[int, float]
     original: list[PlacedMesh]
     shortened: list[Geometry]
+    keep: KeepSpan | None = None
 
     @property
     def seam(self) -> np.ndarray:
-        """Where the seam ends up in the shortened piece (root space)."""
+        """Where the seam (or, for a kept span, its start) ends up in the shortened piece (root space)."""
+        if self.keep is not None:
+            start = keep_positions(np.array([self.keep.start]), self.length, self.factor, self.keep)[0]
+            return self.factor * self.origin + self.axis * start
         offset = recentre_offset(self.origin, self.axis, self.length, self.factor)
         return self.origin + self.axis * self.cut.start + offset
+
+    @property
+    def seam_end(self) -> np.ndarray:
+        """For a kept span, where its end ends up; otherwise the same as `seam`."""
+        if self.keep is None:
+            return self.seam
+        return self.seam + self.axis * self.keep.length
+
+
+def plan_keep(prefab: Prefab, factor: float, span: KeepSpan) -> CutPlan:
+    """Shorten a beam by scaling everything outside `span`, which keeps its real size (no seam).
+
+    Raises:
+        ValueError: If the prefab has no beam axis or the span doesn't fit in the new length.
+    """
+    beam = prefab.beam_axis()
+    if beam is None:
+        msg = f"{prefab.name} needs snap points along a beam to be shortened."
+        raise ValueError(msg)
+    origin, axis, length = beam
+    scale = keep_scale(length, factor, span)
+    original = placed_meshes(prefab)
+    shortened = keep_span([_geometry(m) for m in original], origin, axis, length=length, factor=factor, span=span)
+    cut = Cut(span.start, span.end, 0.0, scale=scale)
+    return CutPlan(prefab, factor, origin, axis, length, cut, [], {}, original, shortened, keep=span)
 
 
 def _geometry(placed: PlacedMesh) -> Geometry:

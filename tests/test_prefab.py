@@ -41,12 +41,27 @@ def test_snap_points_and_beam_axis(prefab: Prefab) -> None:
 
 
 def test_beam_axis_needs_two_distinct_snaps() -> None:
-    """Pieces without exactly two separate snap points have no beam axis."""
+    """Pieces with fewer than two separate snap points have no beam axis."""
     root = Node("odd")
     assert read_prefab(root.go_reader).beam_axis() is None
     root.child(Node("a", tag=20000))
     root.child(Node("b", tag=20000))
     assert read_prefab(root.go_reader, TAG_NAMES).beam_axis() is None
+    root.child(Node("c", tag=20000))
+    assert read_prefab(root.go_reader, TAG_NAMES).beam_axis() is None
+
+
+def test_beam_axis_from_four_snaps() -> None:
+    """With top and bottom snap points at each end, the axis runs along the widest spread."""
+    root = Node("log_beam")
+    for name, x, y in (("top 1", 1, 0.25), ("top 2", -1, 0.25), ("bottom 1", 1, -0.25), ("bottom 2", -1, -0.25)):
+        root.child(Node(name, position=(x, y, 0), tag=20000))
+    beam = read_prefab(root.go_reader, TAG_NAMES).beam_axis()
+    assert beam is not None
+    centre, direction, length = beam
+    assert np.allclose(centre, 0)
+    assert np.allclose(direction, (1, 0, 0))
+    assert length == 2
 
 
 def test_components(prefab: Prefab) -> None:

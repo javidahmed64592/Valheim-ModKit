@@ -7,6 +7,7 @@ from fakes import box_mesh
 from valheim_assettools.cut import (
     Cut,
     Geometry,
+    KeepSpan,
     SectionSampler,
     choose_cut,
     combined,
@@ -14,6 +15,10 @@ from valheim_assettools.cut import (
     cut_geometry,
     distances_to_segments,
     find_cuts,
+    keep_positions,
+    keep_scale,
+    keep_source_position,
+    keep_span,
     plan_removal,
     points_mismatch,
     recentre_offset,
@@ -195,3 +200,30 @@ def test_combined() -> None:
     assert merged.all_triangles.max() == 15
     assert len(combined([]).vertices) == 0
     assert Geometry(np.zeros((0, 3)), []).all_triangles.shape == (0, 3)
+
+
+def test_keep_span_mapping() -> None:
+    """The kept span keeps its length, the rest is scaled, the ends land on the new ends, and it inverts."""
+    span = KeepSpan(-0.4, -0.1)
+    assert span.length == pytest.approx(0.3)
+    scale = keep_scale(2.0, 0.5, span)
+    assert scale == pytest.approx(0.7 / 1.7)
+    positions = np.array([-1.0, -0.4, -0.1, 1.0])
+    moved = keep_positions(positions, 2.0, 0.5, span)
+    assert moved[0] == pytest.approx(-0.5)
+    assert moved[3] == pytest.approx(0.5)
+    assert moved[2] - moved[1] == pytest.approx(0.3)
+    samples = np.linspace(-0.5, 0.5, 11)
+    back = keep_source_position(samples, 2.0, 0.5, span)
+    assert np.allclose(keep_positions(back, 2.0, 0.5, span), samples)
+    with pytest.raises(ValueError, match="doesn't fit"):
+        keep_scale(2.0, 0.1, span)
+
+
+def test_keep_span_geometry() -> None:
+    """Meshes are stretched around the span and moved with the piece's centre."""
+    [result] = keep_span([box()], (0.0, 1.0, 0.0), X_AXIS, length=2.0, factor=0.5, span=KeepSpan(-0.4, -0.1))
+    xs = result.vertices[:, 0]
+    assert xs.min() == pytest.approx(-0.5)
+    assert xs.max() == pytest.approx(0.5)
+    assert np.allclose(result.vertices[:, 1].mean(), -0.5)

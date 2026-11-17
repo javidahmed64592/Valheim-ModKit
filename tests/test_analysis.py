@@ -13,6 +13,7 @@ from valheim_assettools.analysis import (
     piece_summary,
     placed_meshes,
     plan_cut,
+    plan_keep,
     profile_axis,
     profile_prefab,
     render_meshes,
@@ -20,6 +21,7 @@ from valheim_assettools.analysis import (
     snap_markers,
     survey_prefab,
 )
+from valheim_assettools.cut import KeepSpan
 from valheim_assettools.mesh import MeshData, length_profile
 from valheim_assettools.prefab import Prefab, read_prefab
 
@@ -151,6 +153,22 @@ def test_plan_cut(beam: Prefab) -> None:
     assert xs.max() - xs.min() == pytest.approx(1.0)
     # A centred cut starts 0.5 m along the axis, and the piece moves back by half the removed metre.
     assert np.allclose(plan.seam, (0, 0, 0), atol=0.02)
+
+
+def test_plan_keep(beam: Prefab) -> None:
+    """Keeping a span stretches the rest and reports the span; impossible spans raise."""
+    plan = plan_keep(beam, 0.5, KeepSpan(-0.3, 0.1))
+    assert plan.keep == KeepSpan(-0.3, 0.1)
+    assert plan.cut.scale == pytest.approx(0.6 / 1.6)
+    xs = plan.shortened[0].vertices[:, 0]
+    assert xs.max() - xs.min() == pytest.approx(1.0)
+    assert np.linalg.norm(plan.seam_end - plan.seam) == pytest.approx(0.4)
+    with pytest.raises(ValueError, match="doesn't fit"):
+        plan_keep(beam, 0.1, KeepSpan(-0.3, 0.1))
+    with pytest.raises(ValueError, match="snap points"):
+        plan_keep(read_prefab(Node("x").go_reader), 0.5, KeepSpan(0, 0.1))
+    cut_plan = plan_cut(beam, 0.5)
+    assert np.allclose(cut_plan.seam_end, cut_plan.seam)
 
 
 def test_plan_cut_options(beam: Prefab) -> None:

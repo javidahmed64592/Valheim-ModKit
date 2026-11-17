@@ -15,6 +15,7 @@ from valheim_assettools.analysis import (
     iter_script_components,
     placed_meshes,
     plan_cut,
+    plan_keep,
     profile_prefab,
     render_meshes,
     ring_markers,
@@ -22,6 +23,7 @@ from valheim_assettools.analysis import (
     survey_prefab,
 )
 from valheim_assettools.bundle_index import load_cab_index
+from valheim_assettools.cut import KeepSpan
 from valheim_assettools.environment import Game
 from valheim_assettools.export import export_obj, safe_name
 from valheim_assettools.icon import cut_icon, piece_icon
@@ -178,7 +180,10 @@ def cmd_cut(game: Game, args: argparse.Namespace) -> int:
     for name in args.names:
         prefab = _load_prefab(game, name)
         try:
-            plan = plan_cut(prefab, args.factor, start=args.at, slab=args.slab, step=args.step, margin=args.margin)
+            if args.keep:
+                plan = plan_keep(prefab, args.factor, KeepSpan(*args.keep))
+            else:
+                plan = plan_cut(prefab, args.factor, start=args.at, slab=args.slab, step=args.step, margin=args.margin)
         except ValueError as error:
             print(f"{prefab.name}: {error}")
             continue
@@ -197,6 +202,11 @@ def cmd_cut(game: Game, args: argparse.Namespace) -> int:
         ]
         scale = args.size / max(plan.length, 1e-6)
         seam = [Marker(plan.seam, "seam", (80, 200, 255), plan.axis)] if plan.cut.length > 0 else []
+        if plan.keep is not None:
+            seam = [
+                Marker(plan.seam, "kept", (80, 200, 255), plan.axis),
+                Marker(plan.seam_end, "kept", (80, 200, 255), plan.axis),
+            ]
         image = stack_images(
             [
                 render_views(
@@ -222,7 +232,7 @@ def _write_cut_icon(prefab: Prefab, plan: CutPlan, out_dir: Path, *, quiet: bool
         return
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{safe_name(prefab.name)}_x{plan.factor:g}.png"
-    cut_icon(icon, plan.cut, plan.length, plan.factor).save(path)
+    cut_icon(icon, plan.cut, plan.length, plan.factor, plan.keep).save(path)
     if not quiet:
         print(f"  {path}")
 
@@ -317,6 +327,13 @@ def _add_cut(commands: Subparsers) -> None:
     cut.add_argument("names", nargs="+", help="Prefab names.")
     cut.add_argument("--factor", type=float, default=0.5, help="New length as a fraction of the old (default 0.5).")
     cut.add_argument("--at", type=float, help="Start the slab here (metres from the centre) instead of searching.")
+    cut.add_argument(
+        "--keep",
+        type=float,
+        nargs=2,
+        metavar=("START", "END"),
+        help="Keep this span at real size and scale the rest (no cut), e.g. a band.",
+    )
     cut.add_argument(
         "--slab", type=float, help="Remove this much (e.g. whole repeats) and squash the rest to fit; 0 = scale evenly."
     )

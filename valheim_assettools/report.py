@@ -232,6 +232,10 @@ def format_cut(plan: CutPlan, *, candidates: int = 5) -> str:
     """Describe a cut plan: the slab removed, how well the seam matches on each LOD, and alternatives."""
     cut = plan.cut
     new_length = plan.length * plan.factor
+    if plan.keep is not None:
+        title = f"{plan.prefab.name} x{plan.factor:g}: {plan.length:g} m -> {new_length:g} m along {fmt_vec(plan.axis)}"
+        kept = f"keep {plan.keep.start:+.4f} .. {plan.keep.end:+.4f} ({plan.keep.length:.3f} m) at real size"
+        return f"{title}\n  {kept}; the rest is scaled to {cut.scale * 100:.1f}% of its length (no seam)"
     lods = ", ".join(f"LOD{level} {mismatch * 1000:.1f} mm" for level, mismatch in plan.lod_mismatch.items())
     lines = [
         f"{plan.prefab.name} x{plan.factor:g}: {plan.length:g} m -> {new_length:g} m along {fmt_vec(plan.axis)}",
@@ -269,4 +273,5 @@ def cut_json(plan: CutPlan) -> dict[str, Any]:
         "continuity": round(plan.cut.continuity, 6),
         "scale": round(plan.cut.scale, 6),
         "lod_mismatch": {str(k): round(v, 6) for k, v in plan.lod_mismatch.items()},
+        "keep": None if plan.keep is None else [round(plan.keep.start, 5), round(plan.keep.end, 5)],
     }

@@ -178,6 +178,15 @@ def test_cut(run: Run, tmp_path: Path) -> None:
     assert json.loads(out)[0]["prefab"] == "test_beam"
 
 
+def test_cut_keep(run: Run, tmp_path: Path) -> None:
+    """--keep stretches around a span, draws both span edges and reports when it doesn't fit."""
+    code, out, _ = run("cut", "test_beam", "--keep", "-0.2", "0.2", "--out", str(tmp_path), "--views", "front")
+    assert code == 0
+    assert "at real size" in out
+    _, out, _ = run("cut", "test_beam", "--factor", "0.1", "--keep", "-0.2", "0.2", "--no-render")
+    assert "doesn't fit" in out
+
+
 def test_cut_icon_option(run: Run, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """--icon writes the cut vanilla icon, or reports a piece without one."""
     from PIL import Image  # noqa: PLC0415

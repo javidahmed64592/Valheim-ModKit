@@ -463,3 +463,83 @@ def shorten(
         result.vertices = result.vertices + offset
         shortened.append(result)
     return shortened
+
+
+@dataclass(frozen=True)
+class KeepSpan:
+    """A span along the beam that keeps its real size while the rest of the piece is scaled to fit.
+
+    For pieces with one feature to protect (the dvergr pole's copper band) on wood whose grain can't be
+    cut cleanly: nothing is removed, so there's no seam.
+    """
+
+    start: float
+    end: float
+
+    @property
+    def length(self) -> float:
+        """The kept length."""
+        return self.end - self.start
+
+
+def keep_scale(length: float, factor: float, span: KeepSpan) -> float:
+    """How much the parts outside the span are scaled so the whole piece ends up `factor * length` long.
+
+    Raises:
+        ValueError: If the span alone is longer than the new length.
+    """
+    new_length = length * factor
+    if span.length >= new_length:
+        msg = f"The kept span ({span.length:.3f} m) doesn't fit in the new length ({new_length:.3f} m)."
+        raise ValueError(msg)
+    return (new_length - span.length) / (length - span.length)
+
+
+def keep_positions(positions: np.ndarray, length: float, factor: float, span: KeepSpan) -> np.ndarray:
+    """Map positions along the beam (from its centre) to the shortened piece, keeping the span's size.
+
+    Outside the span positions are scaled; inside they only move. The first end maps to the first end of
+    the shortened piece, so the piece stays centred.
+    """
+    scale = keep_scale(length, factor, span)
+    start = -length * factor / 2
+    before = start + scale * (np.minimum(positions, span.start) + length / 2)
+    inside = np.clip(positions, span.start, span.end) - span.start
+    after = scale * (np.maximum(positions, span.end) - span.end)
+    return before + inside + after
+
+
+def keep_source_position(t_out: np.ndarray, length: float, factor: float, span: KeepSpan) -> np.ndarray:
+    """The inverse of `keep_positions`: where a point of the shortened piece came from."""
+    scale = keep_scale(length, factor, span)
+    kept_start = float(keep_positions(np.array([span.start]), length, factor, span)[0])
+    kept_end = kept_start + span.length
+    return np.where(
+        t_out < kept_start,
+        span.start - (kept_start - t_out) / scale,
+        np.where(t_out <= kept_end, span.start + (t_out - kept_start), span.end + (t_out - kept_end) / scale),
+    )
+
+
+def keep_span(
+    geometries: Sequence[Geometry],
+    origin: VectorLike,
+    axis: VectorLike,
+    *,
+    length: float,
+    factor: float,
+    span: KeepSpan,
+) -> list[Geometry]:
+    """Shorten meshes by scaling everything outside the span along the beam, and place them like HalfBeam.
+
+    The beam's centre moves to `factor * origin`, as the snap points do.
+    """
+    direction = unit(axis)
+    centre = np.asarray(origin, dtype=float)
+    result = []
+    for geometry in geometries:
+        positions = (geometry.vertices - centre) @ direction
+        moved = keep_positions(positions, length, factor, span)
+        vertices = geometry.vertices + np.outer(moved - positions, direction) + (factor - 1.0) * centre
+        result.append(Geometry(vertices, list(geometry.triangles), geometry.uvs))
+    return result

@@ -241,6 +241,7 @@ def render_views(
     *,
     views: Sequence[str] = DEFAULT_VIEWS,
     longest_side: int = 1100,
+    pixels_per_metre: float | None = None,
     max_width: int = 1600,
     markers: Sequence[Marker] = (),
     title: str = "",
@@ -253,6 +254,7 @@ def render_views(
         meshes: The geometry to draw, in root space.
         views: Names from `VIEWS`.
         longest_side: Pixels for the model's longest projected extent.
+        pixels_per_metre: A fixed scale instead (so several renders can be compared), overriding longest_side.
         max_width: Panels wrap onto a new row past this width.
         markers: Points or planes to overlay.
         title: Text at the top left.
@@ -268,7 +270,7 @@ def render_views(
         screen, _ = _project(all_points, view)
         boxes.append((screen.min(axis=0), screen.max(axis=0)))
     extent = max(1e-6, *(float((high - low).max()) for low, high in boxes))
-    scale = longest_side / extent
+    scale = pixels_per_metre if pixels_per_metre else longest_side / extent
 
     panels: list[tuple[View, np.ndarray, tuple[int, int]]] = []
     for view, (low, high) in zip(chosen, boxes, strict=True):
@@ -298,4 +300,16 @@ def render_views(
         draw_markers(panel, markers, view, scale, centre)
         canvas.paste(panel, (px, py + LABEL_HEIGHT))
         draw.text((px + 6, py + 2), f"{view.name}   1 m = {scale:.0f} px", fill=LABEL_COLOUR)
+    return canvas
+
+
+def stack_images(images: Sequence[Image.Image]) -> Image.Image:
+    """Stack images vertically, left-aligned, on the background colour."""
+    width = max((image.width for image in images), default=1)
+    height = sum(image.height for image in images) or 1
+    canvas = Image.new("RGB", (width, height), BACKGROUND)
+    y = 0
+    for image in images:
+        canvas.paste(image, (0, y))
+        y += image.height
     return canvas

@@ -11,8 +11,10 @@ from pathlib import Path
 from typing import Any
 
 from valheim_assettools.analysis import (
+    CutPlan,
     iter_script_components,
     placed_meshes,
+    plan_cut,
     profile_prefab,
     render_meshes,
     ring_markers,
@@ -22,11 +24,14 @@ from valheim_assettools.analysis import (
 from valheim_assettools.bundle_index import load_cab_index
 from valheim_assettools.environment import Game
 from valheim_assettools.export import export_obj, safe_name
+from valheim_assettools.icon import cut_icon, piece_icon
 from valheim_assettools.manifest import AssetNotFoundError
 from valheim_assettools.paths import DEFAULT_OUTPUT_DIR, GameNotFoundError, GamePaths
 from valheim_assettools.prefab import Prefab, read_prefab
-from valheim_assettools.render import DEFAULT_VIEWS, VIEWS, render_views
+from valheim_assettools.render import DEFAULT_VIEWS, VIEWS, Marker, RenderMesh, render_views, stack_images
 from valheim_assettools.report import (
+    cut_json,
+    format_cut,
     format_prefab,
     format_profile,
     format_survey,
@@ -167,6 +172,61 @@ def cmd_dump(game: Game, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_cut(game: Game, args: argparse.Namespace) -> int:
+    """Shorten beams by cutting out a slab where the cross-sections match, and render before/after."""
+    results = []
+    for name in args.names:
+        prefab = _load_prefab(game, name)
+        try:
+            plan = plan_cut(prefab, args.factor, start=args.at, slab=args.slab, step=args.step, margin=args.margin)
+        except ValueError as error:
+            print(f"{prefab.name}: {error}")
+            continue
+        if args.json:
+            results.append(cut_json(plan))
+        else:
+            print(format_cut(plan, candidates=args.candidates))
+        if args.icon:
+            _write_cut_icon(prefab, plan, args.icon, quiet=args.json)
+        if args.no_render:
+            continue
+        before = render_meshes(plan.original)
+        after = [
+            RenderMesh(geometry.vertices, geometry.all_triangles, geometry.uvs, mesh.texture)
+            for geometry, mesh in zip(plan.shortened, before, strict=True)
+        ]
+        scale = args.size / max(plan.length, 1e-6)
+        seam = [Marker(plan.seam, "seam", (80, 200, 255), plan.axis)] if plan.cut.length > 0 else []
+        image = stack_images(
+            [
+                render_views(
+                    before, views=args.views, pixels_per_metre=scale, markers=snap_markers(prefab), title=prefab.name
+                ),
+                render_views(after, views=args.views, pixels_per_metre=scale, markers=seam, title=f"x{args.factor:g}"),
+            ]
+        )
+        args.out.mkdir(parents=True, exist_ok=True)
+        path = args.out / f"{safe_name(prefab.name)}_x{args.factor:g}.png"
+        image.save(path)
+        if not args.json:
+            print(f"  {path}")
+    if args.json:
+        _print_json(results)
+    return 0
+
+
+def _write_cut_icon(prefab: Prefab, plan: CutPlan, out_dir: Path, *, quiet: bool) -> None:
+    icon = piece_icon(prefab)
+    if icon is None:
+        print(f"  {prefab.name}: no icon to cut", file=sys.stderr)
+        return
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / f"{safe_name(prefab.name)}_x{plan.factor:g}.png"
+    cut_icon(icon, plan.cut, plan.length, plan.factor).save(path)
+    if not quiet:
+        print(f"  {path}")
+
+
 def cmd_index(game: Game, args: argparse.Namespace) -> int:
     """Rebuild the cached CAB-to-bundle index."""
     index = load_cab_index(game.paths, rebuild=True)
@@ -252,6 +312,26 @@ def _add_dump(commands: Subparsers) -> None:
     dump.set_defaults(handler=cmd_dump)
 
 
+def _add_cut(commands: Subparsers) -> None:
+    cut = commands.add_parser("cut", help="Shorten beams by cutting out a slab, keeping trims and patterns.")
+    cut.add_argument("names", nargs="+", help="Prefab names.")
+    cut.add_argument("--factor", type=float, default=0.5, help="New length as a fraction of the old (default 0.5).")
+    cut.add_argument("--at", type=float, help="Start the slab here (metres from the centre) instead of searching.")
+    cut.add_argument(
+        "--slab", type=float, help="Remove this much (e.g. whole repeats) and squash the rest to fit; 0 = scale evenly."
+    )
+    cut.add_argument("--step", type=float, default=0.005, help="Search step in metres (default 0.005).")
+    cut.add_argument("--margin", type=float, default=0.05, help="Keep the slab this far from the ends (default 0.05).")
+    cut.add_argument("--candidates", type=int, default=5, help="Other good cuts to list (default 5).")
+    cut.add_argument("--views", nargs="+", default=["front", "iso"], choices=sorted(VIEWS), help="Views to draw.")
+    cut.add_argument("--size", type=int, default=700, help="Pixels for the original length (default 700).")
+    cut.add_argument("--no-render", action="store_true", help="Only print the cut.")
+    cut.add_argument("--icon", type=Path, help="Also write the vanilla icon with the same cut into this folder.")
+    cut.add_argument("--json", action="store_true", help="Print JSON.")
+    cut.add_argument("--out", type=Path, default=DEFAULT_OUTPUT_DIR / "cuts", help="Output folder.")
+    cut.set_defaults(handler=cmd_cut)
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the argument parser."""
     parser = argparse.ArgumentParser(
@@ -261,7 +341,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--game-dir", type=Path, help="Valheim install folder (default: $VALHEIM_DIR).")
     parser.add_argument("-v", "--verbose", action="store_true", help="Show which bundles are loaded.")
     commands = parser.add_subparsers(dest="command", required=True)
-    for add in (_add_find, _add_prefab, _add_profile, _add_render, _add_export, _add_survey, _add_dump):
+    for add in (_add_find, _add_prefab, _add_profile, _add_render, _add_export, _add_survey, _add_cut, _add_dump):
         add(commands)
     index = commands.add_parser("index", help="Rebuild the cached index of which bundle holds which file.")
     index.set_defaults(handler=cmd_index)

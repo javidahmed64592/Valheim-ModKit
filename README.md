@@ -22,6 +22,7 @@ It reads the game files in place and never copies game assets into the repo: eve
   - [prefab](#prefab)
   - [profile](#profile)
   - [render](#render)
+  - [cut](#cut)
   - [export](#export)
   - [survey](#survey)
   - [dump](#dump)
@@ -95,6 +96,24 @@ Render orthographic previews (front, top, side and iso by default) to `out/rende
 ```sh
 uv run valheim-assets render darkwood_beam woodiron_beam --gaps
 uv run valheim-assets render stave_deco_beam_2m --views front iso --size 1400
+```
+
+### cut
+
+Prototype shortening a beam without stretching its trims.
+1. **Remove a slab:** take out a slab across the beam and slide the far end back to close the gap.
+2. **Choose where:** search for the slab whose two faces have the same cross-section. Inside a plain stretch, a whole number of pattern repeats apart, or through a band works.
+3. **Check continuity:** compare the sections just either side of the seam, to reject mirror-image matches that would join halves of different motifs.
+4. **Fall back if needed:** when only a mirror match fits, remove whole repeats instead and squash the rest slightly, up to 15%.
+
+Each run prints the slab, as positions along the snap axis from the beam's centre, plus the seam mismatch on every LOD. It also renders before and after at the same scale to `out/cuts/`.
+
+```sh
+uv run valheim-assets cut darkwood_beam woodiron_beam                 # half length
+uv run valheim-assets cut darkwood_beam --factor 0.25                 # quarter length
+uv run valheim-assets cut stave_deco_beam_26 --slab 0.9825            # force 3 whole rings, squash the rest
+uv run valheim-assets cut woodiron_beam --at -0.45 --no-render --json  # a given slab start, as JSON
+uv run valheim-assets cut darkwood_beam --icon out/icons --no-render   # also cut the vanilla icon the same way
 ```
 
 ### export

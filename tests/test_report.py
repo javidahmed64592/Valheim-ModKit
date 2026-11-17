@@ -5,11 +5,14 @@ from collections.abc import Callable
 import pytest
 from fakes import LAYER_NAMES, TAG_NAMES, FakeReader, Node, beam_prefab
 
-from valheim_assettools.analysis import profile_prefab, survey_prefab
+from valheim_assettools.analysis import plan_cut, profile_prefab, survey_prefab
+from valheim_assettools.cut import Cut
 from valheim_assettools.mesh import MeshData
 from valheim_assettools.prefab import Component, Prefab, read_prefab
 from valheim_assettools.report import (
+    cut_json,
     describe_component,
+    format_cut,
     format_prefab,
     format_profile,
     format_survey,
@@ -118,3 +121,22 @@ def test_prefab_json(beam: Prefab) -> None:
     assert high["components"][0]["kind"] == "MeshFilter"
     assert high["materials"][0]["name"] == "wood_mat"
     assert high["root_position"] == [0.0, 0.0, 0.0]
+
+
+def test_format_cut_and_json(beam: Prefab) -> None:
+    """The cut report lists the slab, seam per LOD, squash and alternatives; JSON has the registry values."""
+    plan = plan_cut(beam, 0.5)
+    text = format_cut(plan, candidates=2)
+    assert "test_beam x0.5: 2 m -> 1 m" in text
+    assert "seam mismatch per LOD: LOD0" in text
+    assert "other cuts with this slab" in text
+    squashed = plan_cut(beam, 0.5, slab=0.8)
+    assert "squashed by 16.7%" in format_cut(squashed)
+    assert "scaled evenly to 50%" in format_cut(plan_cut(beam, 0.5, slab=0))
+    data = cut_json(squashed)
+    assert data["scale"] == pytest.approx(0.833333)
+    assert data["cut_end"] - data["cut_start"] == pytest.approx(0.8)
+    mirrored = plan_cut(beam, 0.5)
+    mirrored.cut = Cut(-0.5, 0.5, 0.0, continuity=0.02, reflected=0.001)
+    mirrored.candidates = []
+    assert "mirror cut" in format_cut(mirrored)

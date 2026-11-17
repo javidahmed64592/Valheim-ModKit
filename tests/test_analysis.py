@@ -12,6 +12,7 @@ from valheim_assettools.analysis import (
     iter_script_components,
     piece_summary,
     placed_meshes,
+    plan_cut,
     profile_axis,
     profile_prefab,
     render_meshes,
@@ -136,3 +137,38 @@ def test_iter_script_components() -> None:
         objects=[FakeReader("Transform"), piece, other, shared, Unreadable("MonoBehaviour"), unresolved]
     )
     assert list(iter_script_components(environment, "piece")) == [piece, shared]
+
+
+def test_plan_cut(beam: Prefab) -> None:
+    """A plain stretch is cut at the exact length, centred, with the seam checked on every LOD."""
+    plan = plan_cut(beam, 0.5)
+    assert plan.cut.length == pytest.approx(1.0)
+    assert plan.cut.scale == 1.0
+    assert abs(plan.cut.centre) < 0.01
+    assert set(plan.lod_mismatch) == {0, 1}
+    assert len(plan.shortened) == 1
+    xs = plan.shortened[0].vertices[:, 0]
+    assert xs.max() - xs.min() == pytest.approx(1.0)
+    # A centred cut starts 0.5 m along the axis, and the piece moves back by half the removed metre.
+    assert np.allclose(plan.seam, (0, 0, 0), atol=0.02)
+
+
+def test_plan_cut_options(beam: Prefab) -> None:
+    """A given start or a shorter slab (with squash) is used as asked; bad requests raise."""
+    at = plan_cut(beam, 0.5, start=-0.3)
+    assert at.cut.start == -0.3
+    assert at.cut.end == pytest.approx(0.7)
+    slab = plan_cut(beam, 0.5, slab=0.8)
+    assert slab.cut.length == pytest.approx(0.8)
+    assert slab.cut.scale == pytest.approx(1.0 / 1.2)
+    scaled = plan_cut(beam, 0.5, slab=0)
+    assert scaled.cut.length == 0
+    assert scaled.cut.scale == pytest.approx(0.5)
+    xs = scaled.shortened[0].vertices[:, 0]
+    assert xs.max() - xs.min() == pytest.approx(1.0)
+    with pytest.raises(ValueError, match="--slab must be"):
+        plan_cut(beam, 0.5, slab=1.5)
+    with pytest.raises(ValueError, match="No room"):
+        plan_cut(beam, 0.01)
+    with pytest.raises(ValueError, match="two snap points"):
+        plan_cut(read_prefab(Node("x").go_reader), 0.5)

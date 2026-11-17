@@ -14,6 +14,7 @@ from valheim_assettools.render import (
     draw_markers,
     render_panel,
     render_views,
+    stack_images,
     texture_array,
 )
 
@@ -84,3 +85,13 @@ def test_render_views_layout() -> None:
     )
     assert titled.height > render_views([_box(textured=True)], views=("front",), longest_side=100).height
     assert render_views([], views=("front",)).width >= 160
+
+
+def test_fixed_scale_and_stacking() -> None:
+    """A fixed scale keeps sizes comparable; stacked images keep their heights and the widest width."""
+    small = render_views([_box(textured=False)], views=("front",), pixels_per_metre=50)
+    large = render_views([_box(textured=False)], views=("front",), pixels_per_metre=100)
+    assert large.width > small.width
+    stacked = stack_images([small, large])
+    assert stacked.size == (large.width, small.height + large.height)
+    assert stack_images([]).size == (1, 1)

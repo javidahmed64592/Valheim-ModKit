@@ -1,0 +1,299 @@
+"""The `valheim-assets` command line: inspect Valheim's prefabs, meshes and scripts from the game files."""
+
+import argparse
+import contextlib
+import json
+import logging
+import os
+import sys
+from collections.abc import Callable, Sequence
+from pathlib import Path
+from typing import Any
+
+from valheim_assettools.analysis import (
+    iter_script_components,
+    placed_meshes,
+    profile_prefab,
+    render_meshes,
+    ring_markers,
+    snap_markers,
+    survey_prefab,
+)
+from valheim_assettools.bundle_index import load_cab_index
+from valheim_assettools.environment import Game
+from valheim_assettools.export import export_obj, safe_name
+from valheim_assettools.manifest import AssetNotFoundError
+from valheim_assettools.paths import DEFAULT_OUTPUT_DIR, GameNotFoundError, GamePaths
+from valheim_assettools.prefab import Prefab, read_prefab
+from valheim_assettools.render import DEFAULT_VIEWS, VIEWS, render_views
+from valheim_assettools.report import (
+    format_prefab,
+    format_profile,
+    format_survey,
+    prefab_json,
+    survey_json,
+)
+from valheim_assettools.unity import component_fields, object_name
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_DUMP_BUNDLE = "c4210710"
+
+
+def _print_json(data: Any) -> None:  # noqa: ANN401
+    print(json.dumps(data, indent=2, default=str))
+
+
+def _load_prefab(game: Game, name: str, *, fields: bool = False) -> Prefab:
+    location = game.manifest.find_prefab(name)
+    logger.info("%s is %s in bundle %s", name, location.path, location.bundle)
+    return read_prefab(game.find_asset(location), game.tag_names, game.layer_names, fields=fields)
+
+
+def _lod(args: argparse.Namespace) -> int | None:
+    return None if args.all_lods else args.lod
+
+
+def cmd_find(game: Game, args: argparse.Namespace) -> int:
+    """List assets whose path matches a pattern."""
+    extension = None if args.any else args.ext
+    matches = game.manifest.search(args.pattern, extension)
+    if args.json:
+        _print_json([{"name": a.name, "bundle": a.bundle, "path": a.path} for a in matches[: args.limit]])
+        return 0
+    for asset in matches[: args.limit]:
+        print(f"{asset.bundle:<9} {asset.path}")
+    if len(matches) > args.limit:
+        print(f"... {len(matches) - args.limit} more (use --limit)")
+    if not matches:
+        print("No matches.")
+    return 0
+
+
+def cmd_prefab(game: Game, args: argparse.Namespace) -> int:
+    """Print a prefab's hierarchy."""
+    prefab = _load_prefab(game, args.name, fields=args.fields or args.json)
+    if args.json:
+        _print_json(prefab_json(prefab))
+    else:
+        print(format_prefab(prefab, root_space=args.root_space, fields=args.fields))
+    return 0
+
+
+def cmd_profile(game: Game, args: argparse.Namespace) -> int:
+    """Print how a prefab's mesh detail is spread along its beam axis."""
+    prefab = _load_prefab(game, args.name)
+    result = profile_prefab(prefab, lod=_lod(args), include_hidden=args.hidden, bins=args.bins, min_gap=args.min_gap)
+    print(format_profile(result))
+    return 0
+
+
+def cmd_render(game: Game, args: argparse.Namespace) -> int:
+    """Render preview images of one or more prefabs."""
+    out_dir: Path = args.out
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for name in args.names:
+        prefab = _load_prefab(game, name)
+        meshes = placed_meshes(prefab, lod=_lod(args), include_hidden=args.hidden)
+        if not meshes:
+            print(f"{prefab.name}: nothing to draw.")
+            continue
+        markers = snap_markers(prefab)
+        if args.rings or args.gaps:
+            profile = profile_prefab(prefab, lod=_lod(args), include_hidden=args.hidden, min_gap=args.min_gap)
+            markers += ring_markers(profile, gaps_only=not args.rings)
+        image = render_views(
+            render_meshes(meshes, textures=not args.no_textures),
+            views=args.views,
+            longest_side=args.size,
+            markers=markers,
+            title=prefab.name,
+        )
+        path = out_dir / f"{safe_name(prefab.name)}.png"
+        image.save(path)
+        print(path)
+    return 0
+
+
+def cmd_export(game: Game, args: argparse.Namespace) -> int:
+    """Export prefabs' meshes as OBJ files with textures."""
+    for name in args.names:
+        prefab = _load_prefab(game, name)
+        meshes = placed_meshes(prefab, lod=_lod(args), include_hidden=args.hidden)
+        out_dir = args.out / safe_name(prefab.name)
+        for path in export_obj(meshes, out_dir, prefab.name, textures=not args.no_textures):
+            print(path)
+    return 0
+
+
+def cmd_survey(game: Game, args: argparse.Namespace) -> int:
+    """Summarise every prefab matching a pattern: snap points, meshes, detail and cost."""
+    locations = game.manifest.search(args.pattern, ".prefab")
+    rows = []
+    for location in locations:
+        try:
+            prefab = read_prefab(game.find_asset(location), game.tag_names, game.layer_names)
+            rows.append(survey_prefab(prefab, location.bundle))
+        except (KeyError, ValueError, FileNotFoundError) as error:
+            logger.warning("Skipping %s: %s", location.path, error)
+    if args.json:
+        _print_json(survey_json(rows))
+    else:
+        print(format_survey(rows))
+    return 0
+
+
+def cmd_dump(game: Game, args: argparse.Namespace) -> int:
+    """Dump the fields of every script component of a class, as JSON."""
+    if args.prefab:
+        prefab = _load_prefab(game, args.prefab)
+        readers = [c.reader for _node, c in prefab.components(args.class_name)]
+    else:
+        for bundle in args.bundle:
+            game.load(bundle)
+        readers = list(iter_script_components(game.environment, args.class_name))
+
+    wanted_fields = set(args.fields.split(",")) if args.fields else None
+    results = []
+    for reader in readers:
+        owner = object_name(reader)
+        if args.match and args.match.lower() not in owner.lower():
+            continue
+        data = component_fields(reader, resolve=not args.no_resolve)
+        if wanted_fields is not None:
+            data = {k: v for k, v in data.items() if k in wanted_fields}
+        results.append({"object": owner, **data})
+    _print_json(results)
+    return 0
+
+
+def cmd_index(game: Game, args: argparse.Namespace) -> int:
+    """Rebuild the cached CAB-to-bundle index."""
+    index = load_cab_index(game.paths, rebuild=True)
+    print(f"Indexed {len(index)} files in {len(set(index.values()))} bundles.")
+    return 0
+
+
+def _add_mesh_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--lod", type=int, default=0, help="LOD level to use (default 0, the most detailed).")
+    parser.add_argument("--all-lods", action="store_true", help="Use every renderer, whatever its LOD.")
+    parser.add_argument("--hidden", action="store_true", help="Include inactive nodes (snow, worn, broken).")
+
+
+Subparsers = Any
+
+
+def _add_find(commands: Subparsers) -> None:
+    find = commands.add_parser("find", help="Find assets by a regular expression on their path.")
+    find.add_argument("pattern", help="Regular expression, e.g. 'Pieces/.*beam'.")
+    find.add_argument("--ext", default=".prefab", help="Only this extension (default .prefab).")
+    find.add_argument("--any", action="store_true", help="Any extension (meshes, textures, sounds...).")
+    find.add_argument("--limit", type=int, default=200, help="Maximum results (default 200).")
+    find.add_argument("--json", action="store_true", help="Print JSON.")
+    find.set_defaults(handler=cmd_find)
+
+
+def _add_prefab(commands: Subparsers) -> None:
+    prefab = commands.add_parser("prefab", help="Print a prefab's hierarchy, transforms and components.")
+    prefab.add_argument("name", help="Prefab name, e.g. woodiron_beam.")
+    prefab.add_argument("--root-space", action="store_true", help="Show positions relative to the prefab root.")
+    prefab.add_argument("--fields", action="store_true", help="Show every field of script components.")
+    prefab.add_argument("--json", action="store_true", help="Print JSON (includes script fields).")
+    prefab.set_defaults(handler=cmd_prefab)
+
+
+def _add_profile(commands: Subparsers) -> None:
+    profile = commands.add_parser("profile", help="Show where mesh detail sits along a beam's length.")
+    profile.add_argument("name", help="Prefab name.")
+    profile.add_argument("--bins", type=int, default=20, help="Slices in the table (default 20).")
+    profile.add_argument("--min-gap", type=float, default=0.05, help="Shortest plain gap to list, in metres.")
+    _add_mesh_options(profile)
+    profile.set_defaults(handler=cmd_profile)
+
+
+def _add_render(commands: Subparsers) -> None:
+    render = commands.add_parser("render", help="Render preview PNGs of prefabs.")
+    render.add_argument("names", nargs="+", help="Prefab names.")
+    render.add_argument("--views", nargs="+", default=list(DEFAULT_VIEWS), choices=sorted(VIEWS), help="Views to draw.")
+    render.add_argument("--size", type=int, default=1100, help="Pixels for the model's longest side (default 1100).")
+    render.add_argument("--gaps", action="store_true", help="Mark the edges of plain gaps along the beam.")
+    render.add_argument("--rings", action="store_true", help="Mark every ring along the beam.")
+    render.add_argument("--min-gap", type=float, default=0.1, help="Shortest plain gap to mark (default 0.1 m).")
+    render.add_argument("--no-textures", action="store_true", help="Flat colours instead of textures.")
+    render.add_argument("--out", type=Path, default=DEFAULT_OUTPUT_DIR / "renders", help="Output folder.")
+    _add_mesh_options(render)
+    render.set_defaults(handler=cmd_render)
+
+
+def _add_export(commands: Subparsers) -> None:
+    export = commands.add_parser("export", help="Export prefabs' meshes as OBJ + MTL + PNG textures.")
+    export.add_argument("names", nargs="+", help="Prefab names.")
+    export.add_argument("--no-textures", action="store_true", help="Skip writing textures.")
+    export.add_argument("--out", type=Path, default=DEFAULT_OUTPUT_DIR / "models", help="Output folder.")
+    _add_mesh_options(export)
+    export.set_defaults(handler=cmd_export)
+
+
+def _add_survey(commands: Subparsers) -> None:
+    survey = commands.add_parser("survey", help="Summarise many prefabs (e.g. every beam) in one table.")
+    survey.add_argument("pattern", help="Regular expression on prefab paths, e.g. 'Pieces/.*(beam|pole)'.")
+    survey.add_argument("--json", action="store_true", help="Print JSON.")
+    survey.set_defaults(handler=cmd_survey)
+
+
+def _add_dump(commands: Subparsers) -> None:
+    dump = commands.add_parser("dump", help="Dump script components (e.g. Piece, ItemDrop, Recipe) as JSON.")
+    dump.add_argument("class_name", help="Script class, e.g. Piece, WearNTear, ItemDrop, Recipe.")
+    dump.add_argument("--prefab", help="Only components inside this prefab.")
+    dump.add_argument("--bundle", nargs="+", default=[DEFAULT_DUMP_BUNDLE], help="Bundles to scan (default: pieces).")
+    dump.add_argument("--match", help="Only objects whose name contains this text.")
+    dump.add_argument("--fields", help="Comma-separated fields to keep, e.g. m_name,m_resources.")
+    dump.add_argument("--no-resolve", action="store_true", help="Don't resolve pointers to names (faster).")
+    dump.set_defaults(handler=cmd_dump)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Build the argument parser."""
+    parser = argparse.ArgumentParser(
+        prog="valheim-assets",
+        description="Inspect Valheim's prefabs, meshes and scripts straight from the game's asset bundles.",
+    )
+    parser.add_argument("--game-dir", type=Path, help="Valheim install folder (default: $VALHEIM_DIR).")
+    parser.add_argument("-v", "--verbose", action="store_true", help="Show which bundles are loaded.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    for add in (_add_find, _add_prefab, _add_profile, _add_render, _add_export, _add_survey, _add_dump):
+        add(commands)
+    index = commands.add_parser("index", help="Rebuild the cached index of which bundle holds which file.")
+    index.set_defaults(handler=cmd_index)
+    return parser
+
+
+def main(argv: Sequence[str] | None = None, *, game_factory: Callable[[GamePaths], Game] = Game) -> int:
+    """Run the command line.
+
+    Args:
+        argv: Arguments (default: `sys.argv[1:]`).
+        game_factory: Builds the Game from paths (replaced in tests).
+
+    Returns:
+        The exit code.
+    """
+    args = build_parser().parse_args(argv)
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose else logging.WARNING,
+        format="%(levelname)s %(message)s",
+        stream=sys.stderr,
+    )
+    if args.verbose:
+        logging.getLogger("valheim_assettools").setLevel(logging.DEBUG)
+    try:
+        game = game_factory(GamePaths.resolve(args.game_dir))
+        return args.handler(game, args)
+    except (GameNotFoundError, AssetNotFoundError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    except BrokenPipeError:
+        # Output was piped into something that stopped reading (e.g. `| head`): exit quietly.
+        with contextlib.suppress(OSError, ValueError):
+            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        return 1

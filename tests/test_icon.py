@@ -52,9 +52,17 @@ def test_cut_icon_keeps_both_ends() -> None:
 
 def test_cut_icon_keeping_a_span() -> None:
     """With a kept span the icon is shortened by stretching around it instead of cutting."""
-    result = np.asarray(cut_icon(beam_icon(), Cut(0, 0, 0), 2.0, 0.5, KeepSpan(-0.2, 0.2)))
+    result = np.asarray(cut_icon(beam_icon(), Cut(0, 0, 0), 2.0, 0.5, keep=KeepSpan(-0.2, 0.2)))
     opaque = np.nonzero(result[32, :, 3] > 128)[0]
     assert opaque.max() - opaque.min() == pytest.approx(23, abs=2)
+
+
+def test_cut_icon_with_explicit_direction() -> None:
+    """An explicit direction overrides the one found from the icon's shape."""
+    across = np.asarray(cut_icon(beam_icon(), Cut(0, 0, 0, scale=0.5), 0.1, 0.5, direction=(0.0, 1.0)))
+    opaque_rows = np.nonzero(across[:, 32, 3] > 128)[0]
+    assert opaque_rows.max() - opaque_rows.min() < 8
+    assert np.count_nonzero(across[32, :, 3] > 128) == pytest.approx(47, abs=2)
 
 
 def test_piece_icon(monkeypatch: pytest.MonkeyPatch) -> None:

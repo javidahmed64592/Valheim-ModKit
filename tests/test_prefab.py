@@ -62,6 +62,11 @@ def test_beam_axis_from_four_snaps() -> None:
     assert np.allclose(centre, 0)
     assert np.allclose(direction, (1, 0, 0))
     assert length == 2
+    # An explicit axis wins, also for two snap points.
+    across = read_prefab(root.go_reader, TAG_NAMES).beam_axis(along=1)
+    assert across is not None
+    assert np.allclose(across[1], (0, 1, 0))
+    assert across[2] == pytest.approx(0.5)
 
 
 def test_components(prefab: Prefab) -> None:

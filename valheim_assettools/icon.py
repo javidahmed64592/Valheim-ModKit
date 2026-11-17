@@ -87,7 +87,9 @@ def cut_icon(
     cut: Cut,
     length: float,
     factor: float,
+    *,
     keep: KeepSpan | None = None,
+    direction: tuple[float, float] | None = None,
 ) -> Image.Image:
     """Shorten a beam's icon the same way the mesh is cut (or stretched around a kept span).
 
@@ -97,6 +99,8 @@ def cut_icon(
         length: The vanilla beam's length between snap points.
         factor: The new length as a fraction of the old.
         keep: Keep this span at real size and scale the rest, instead of cutting.
+        direction: The beam's direction in the image, (x, y) with y down, instead of finding it from the
+            opaque pixels (needed for square icons, whose shape doesn't show the direction).
 
     Returns:
         An icon of the same size showing the shortened beam.
@@ -104,15 +108,21 @@ def cut_icon(
     rgba = np.asarray(icon.convert("RGBA"), dtype=float) / 255.0
     premultiplied = rgba.copy()
     premultiplied[..., :3] *= rgba[..., 3:4]
-    centre_xy, direction, start, end = beam_axis_in_image(np.asarray(icon.convert("RGBA"))[..., 3])
-    middle = centre_xy + direction * (start + end) / 2
+    alpha_channel = np.asarray(icon.convert("RGBA"))[..., 3]
+    centre_xy, beam_direction, start, end = beam_axis_in_image(alpha_channel)
+    if direction is not None:
+        beam_direction = np.asarray(direction, dtype=float) / np.linalg.norm(direction)
+        ys, xs = np.nonzero(alpha_channel > ALPHA_THRESHOLD)
+        along = (np.stack([xs, ys], axis=1) + 0.5 - centre_xy) @ beam_direction
+        start, end = float(along.min()), float(along.max())
+    middle = centre_xy + beam_direction * (start + end) / 2
     metres_per_pixel = length / max(end - start, 1e-6)
 
     height, width = rgba.shape[:2]
     ys, xs = np.mgrid[0:height, 0:width].astype(float) + 0.5
     offsets = np.stack([xs - middle[0], ys - middle[1]], axis=-1)
-    along_px = offsets @ direction
-    across = offsets - along_px[..., None] * direction
+    along_px = offsets @ beam_direction
+    across = offsets - along_px[..., None] * beam_direction
 
     t_out = along_px * metres_per_pixel
     inside = np.abs(t_out) <= length * factor / 2 + metres_per_pixel / 2
@@ -120,7 +130,7 @@ def cut_icon(
         t_source = keep_source_position(t_out, length, factor, keep)
     else:
         t_source = source_position(t_out, length, factor, cut)
-    source = middle + across + (t_source / metres_per_pixel)[..., None] * direction
+    source = middle + across + (t_source / metres_per_pixel)[..., None] * beam_direction
     sampled = _bilinear(premultiplied, source[..., 0], source[..., 1])
     sampled[~inside] = 0.0
 

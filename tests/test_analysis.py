@@ -188,5 +188,5 @@ def test_plan_cut_options(beam: Prefab) -> None:
         plan_cut(beam, 0.5, slab=1.5)
     with pytest.raises(ValueError, match="No room"):
         plan_cut(beam, 0.01)
-    with pytest.raises(ValueError, match="two snap points"):
+    with pytest.raises(ValueError, match="snap points along a beam"):
         plan_cut(read_prefab(Node("x").go_reader), 0.5)

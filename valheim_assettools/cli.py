@@ -45,6 +45,7 @@ from valheim_assettools.unity import component_fields, object_name
 logger = logging.getLogger(__name__)
 
 DEFAULT_DUMP_BUNDLE = "c4210710"
+AXES = ("x", "y", "z")
 
 
 def _print_json(data: Any) -> None:  # noqa: ANN401
@@ -180,10 +181,13 @@ def cmd_cut(game: Game, args: argparse.Namespace) -> int:
     for name in args.names:
         prefab = _load_prefab(game, name)
         try:
+            along = AXES.index(args.axis) if args.axis else None
             if args.keep:
-                plan = plan_keep(prefab, args.factor, KeepSpan(*args.keep))
+                plan = plan_keep(prefab, args.factor, KeepSpan(*args.keep), along)
             else:
-                plan = plan_cut(prefab, args.factor, start=args.at, slab=args.slab, step=args.step, margin=args.margin)
+                plan = plan_cut(
+                    prefab, args.factor, start=args.at, slab=args.slab, step=args.step, margin=args.margin, along=along
+                )
         except ValueError as error:
             print(f"{prefab.name}: {error}")
             continue
@@ -192,7 +196,7 @@ def cmd_cut(game: Game, args: argparse.Namespace) -> int:
         else:
             print(format_cut(plan, candidates=args.candidates))
         if args.icon:
-            _write_cut_icon(prefab, plan, args.icon, quiet=args.json)
+            _write_cut_icon(prefab, plan, args.icon, quiet=args.json, icon_axis=args.icon_axis)
         if args.no_render:
             continue
         before = render_meshes(plan.original)
@@ -225,14 +229,15 @@ def cmd_cut(game: Game, args: argparse.Namespace) -> int:
     return 0
 
 
-def _write_cut_icon(prefab: Prefab, plan: CutPlan, out_dir: Path, *, quiet: bool) -> None:
+def _write_cut_icon(prefab: Prefab, plan: CutPlan, out_dir: Path, *, quiet: bool, icon_axis: str | None = None) -> None:
     icon = piece_icon(prefab)
     if icon is None:
         print(f"  {prefab.name}: no icon to cut", file=sys.stderr)
         return
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{safe_name(prefab.name)}_x{plan.factor:g}.png"
-    cut_icon(icon, plan.cut, plan.length, plan.factor, plan.keep).save(path)
+    direction = None if icon_axis is None else ((1.0, 0.0) if icon_axis == "x" else (0.0, 1.0))
+    cut_icon(icon, plan.cut, plan.length, plan.factor, keep=plan.keep, direction=direction).save(path)
     if not quiet:
         print(f"  {path}")
 
@@ -327,6 +332,10 @@ def _add_cut(commands: Subparsers) -> None:
     cut.add_argument("names", nargs="+", help="Prefab names.")
     cut.add_argument("--factor", type=float, default=0.5, help="New length as a fraction of the old (default 0.5).")
     cut.add_argument("--at", type=float, help="Start the slab here (metres from the centre) instead of searching.")
+    cut.add_argument(
+        "--axis", choices=AXES, help="Beam axis in the prefab, for pieces whose snap points don't show it."
+    )
+    cut.add_argument("--icon-axis", choices=("x", "y"), help="Beam direction in the icon, for square icons.")
     cut.add_argument(
         "--keep",
         type=float,

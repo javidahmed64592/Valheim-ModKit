@@ -318,13 +318,13 @@ class CutPlan:
         return self.seam + self.axis * self.keep.length
 
 
-def plan_keep(prefab: Prefab, factor: float, span: KeepSpan) -> CutPlan:
+def plan_keep(prefab: Prefab, factor: float, span: KeepSpan, along: int | None = None) -> CutPlan:
     """Shorten a beam by scaling everything outside `span`, which keeps its real size (no seam).
 
     Raises:
         ValueError: If the prefab has no beam axis or the span doesn't fit in the new length.
     """
-    beam = prefab.beam_axis()
+    beam = prefab.beam_axis(along)
     if beam is None:
         msg = f"{prefab.name} needs snap points along a beam to be shortened."
         raise ValueError(msg)
@@ -346,6 +346,7 @@ def plan_cut(
     *,
     start: float | None = None,
     slab: float | None = None,
+    along: int | None = None,
     step: float = DEFAULT_STEP,
     margin: float = DEFAULT_MARGIN,
 ) -> CutPlan:
@@ -358,6 +359,7 @@ def plan_cut(
         slab: Remove a slab of this length instead of the exact length, squashing the rest to fit (e.g. a
             whole number of pattern repeats). It must not be longer than the length to remove. 0 removes
             nothing and scales the whole piece evenly, for pieces whose shape or texture can't be cut cleanly.
+        along: Use this root axis (0 = x, 1 = y, 2 = z) as the beam axis (see `Prefab.beam_axis`).
         step: Search step in metres.
         margin: How far from the ends the slab must stay.
 
@@ -367,9 +369,9 @@ def plan_cut(
     Raises:
         ValueError: If the prefab isn't a two-snap-point piece or no cut fits.
     """
-    beam = prefab.beam_axis()
+    beam = prefab.beam_axis(along)
     if beam is None:
-        msg = f"{prefab.name} needs exactly two snap points to be shortened."
+        msg = f"{prefab.name} needs snap points along a beam to be shortened."
         raise ValueError(msg)
     origin, axis, length = beam
     removal = length * (1.0 - factor)

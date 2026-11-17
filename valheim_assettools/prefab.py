@@ -150,12 +150,16 @@ class Prefab:
             nodes.append(node)
         return nodes
 
-    def beam_axis(self) -> tuple[np.ndarray, np.ndarray, float] | None:
+    def beam_axis(self, along: int | None = None) -> tuple[np.ndarray, np.ndarray, float] | None:
         """The beam's axis from its snap points: (centre, unit direction, length).
 
         With two snap points it's the line between them (from the first to the second). With more (the
         log beam has a top and bottom snap point at each end) it's the root axis along which the snap
         points spread furthest, through the middle of their bounding box, like HalfBeam's factory.
+
+        Args:
+            along: Use this root axis (0 = x, 1 = y, 2 = z) through the snap points' bounding box instead,
+                for pieces whose snap points spread equally in several directions (the grausten medium cubes).
 
         Returns:
             None with fewer than two snap points, or when they all sit in one place.
@@ -163,13 +167,13 @@ class Prefab:
         snaps = self.snap_points()
         if len(snaps) < 2:  # noqa: PLR2004
             return None
-        if len(snaps) == 2:  # noqa: PLR2004
+        if len(snaps) == 2 and along is None:  # noqa: PLR2004
             a, b = snaps[0].root_position, snaps[1].root_position
             length = float(np.linalg.norm(b - a))
             return None if length == 0 else ((a + b) / 2, (b - a) / length, length)
         points = np.array([s.root_position for s in snaps])
         low, high = points.min(axis=0), points.max(axis=0)
-        index = int(np.argmax(high - low))
+        index = int(np.argmax(high - low)) if along is None else along
         length = float(high[index] - low[index])
         if length == 0:
             return None

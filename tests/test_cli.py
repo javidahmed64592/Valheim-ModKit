@@ -187,6 +187,35 @@ def test_cut_keep(run: Run, tmp_path: Path) -> None:
     assert "doesn't fit" in out
 
 
+def test_cut_axis_options(run: Run, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """--axis picks the beam axis and --icon-axis the icon direction."""
+    from PIL import Image  # noqa: PLC0415
+
+    icon = Image.new("RGBA", (64, 64))
+    icon.paste((200, 100, 50, 255), (16, 16, 48, 48))
+    monkeypatch.setattr(cli, "piece_icon", lambda _prefab: icon)
+    _, out, _ = run(
+        "cut", "test_beam", "--slab", "0", "--axis", "x", "--no-render", "--icon", str(tmp_path), "--icon-axis", "y"
+    )
+    assert "along (1, 0, 0)" in out
+    assert (tmp_path / "test_beam_x0.5.png").is_file()
+    _, out, _ = run(
+        "cut",
+        "test_beam",
+        "--keep",
+        "-0.2",
+        "0.2",
+        "--axis",
+        "x",
+        "--no-render",
+        "--icon",
+        str(tmp_path),
+        "--icon-axis",
+        "x",
+    )
+    assert "at real size" in out
+
+
 def test_cut_icon_option(run: Run, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """--icon writes the cut vanilla icon, or reports a piece without one."""
     from PIL import Image  # noqa: PLC0415

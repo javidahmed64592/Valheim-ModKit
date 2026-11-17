@@ -5,7 +5,7 @@ from typing import Any
 
 import numpy as np
 
-from valheim_assettools.analysis import NodeProfile, PrefabProfile, SurveyRow
+from valheim_assettools.analysis import CutPlan, NodeProfile, PrefabProfile, SurveyRow
 from valheim_assettools.geometry import fmt_vec
 from valheim_assettools.prefab import Component, Prefab, PrefabNode
 
@@ -226,3 +226,45 @@ def prefab_json(prefab: Prefab) -> dict[str, Any]:
         }
 
     return node_data(prefab.root)
+
+
+def format_cut(plan: CutPlan, *, candidates: int = 5) -> str:
+    """Describe a cut plan: the slab removed, how well the seam matches on each LOD, and alternatives."""
+    cut = plan.cut
+    new_length = plan.length * plan.factor
+    lods = ", ".join(f"LOD{level} {mismatch * 1000:.1f} mm" for level, mismatch in plan.lod_mismatch.items())
+    lines = [
+        f"{plan.prefab.name} x{plan.factor:g}: {plan.length:g} m -> {new_length:g} m along {fmt_vec(plan.axis)}",
+        (
+            f"  remove {cut.start:+.4f} .. {cut.end:+.4f} ({cut.length:.3f} m),"
+            f" seam mismatch {cut.mismatch * 1000:.1f} mm, continuity {cut.continuity * 1000:.1f} mm"
+        ),
+        f"  seam mismatch per LOD: {lods}",
+        f"  seam in the shortened piece at {fmt_vec(plan.seam)} (root space)",
+    ]
+    if cut.mirrored:
+        lines.append("  mirror cut: the seam joins halves of the pattern as a reflection (no whole-repeat cut fits)")
+    if cut.scale != 1.0:
+        lines.append(f"  slab shorter than the length to remove: the rest is squashed by {(1 - cut.scale) * 100:.1f}%")
+    others = [c for c in plan.candidates if c != cut][:candidates]
+    if others:
+        lines.append(
+            "  other cuts with this slab: " + ", ".join(f"{c.start:+.3f} ({c.quality * 1000:.1f} mm)" for c in others)
+        )
+    return "\n".join(lines)
+
+
+def cut_json(plan: CutPlan) -> dict[str, Any]:
+    """A cut plan as JSON-friendly data (positions along the snap axis from the beam's centre)."""
+    return {
+        "prefab": plan.prefab.name,
+        "factor": plan.factor,
+        "length": plan.length,
+        "axis": [round(float(v), 6) for v in plan.axis],
+        "cut_start": round(plan.cut.start, 5),
+        "cut_end": round(plan.cut.end, 5),
+        "mismatch": round(plan.cut.mismatch, 6),
+        "continuity": round(plan.cut.continuity, 6),
+        "scale": round(plan.cut.scale, 6),
+        "lod_mismatch": {str(k): round(v, 6) for k, v in plan.lod_mismatch.items()},
+    }

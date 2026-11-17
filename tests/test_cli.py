@@ -164,6 +164,20 @@ def test_broken_pipe(run: Run, monkeypatch: pytest.MonkeyPatch) -> None:
     assert duplicated == [41]
 
 
+def test_cut(run: Run, tmp_path: Path) -> None:
+    """Cut prints the plan and writes a before/after render, or JSON; impossible cuts are reported."""
+    code, out, _ = run("cut", "test_beam", "--out", str(tmp_path), "--views", "front", "--size", "100")
+    assert code == 0
+    assert "test_beam x0.5" in out
+    assert (tmp_path / "test_beam_x0.5.png").is_file()
+    _, out, _ = run("cut", "test_beam", "--factor", "0.25", "--slab", "1.2", "--json", "--no-render")
+    assert json.loads(out)[0]["scale"] == pytest.approx(0.5 / 0.8)
+    _, out, _ = run("cut", "test_beam", "--factor", "0.01", "--no-render")
+    assert "No room" in out
+    _, out, _ = run("cut", "test_beam", "--json", "--out", str(tmp_path), "--views", "front", "--size", "50")
+    assert json.loads(out)[0]["prefab"] == "test_beam"
+
+
 def test_index(run: Run, monkeypatch: pytest.MonkeyPatch) -> None:
     """Index rebuilds the CAB index and reports its size."""
     monkeypatch.setattr(

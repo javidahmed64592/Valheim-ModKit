@@ -6,6 +6,20 @@ from typing import Any
 
 import numpy as np
 
+from valheim_assettools.cut import (
+    DEFAULT_MARGIN,
+    DEFAULT_STEP,
+    Cut,
+    Geometry,
+    choose_cut,
+    combined,
+    cross_section,
+    find_cuts,
+    plan_removal,
+    recentre_offset,
+    section_mismatch,
+    shorten,
+)
 from valheim_assettools.geometry import transform_points
 from valheim_assettools.mesh import LengthProfile, MeshData, length_profile, project, read_mesh, uv_along_gap
 from valheim_assettools.prefab import Prefab, PrefabNode
@@ -265,3 +279,96 @@ def iter_script_components(environment: Any, class_name: str) -> Iterator[Any]: 
                 matches[key] = False
         if matches[key]:
             yield obj
+
+
+@dataclass
+class CutPlan:
+    """A shortened version of a beam: the chosen cut, the alternatives and the resulting meshes."""
+
+    prefab: Prefab
+    factor: float
+    origin: np.ndarray
+    axis: np.ndarray
+    length: float
+    cut: Cut
+    candidates: list[Cut]
+    lod_mismatch: dict[int, float]
+    original: list[PlacedMesh]
+    shortened: list[Geometry]
+
+    @property
+    def seam(self) -> np.ndarray:
+        """Where the seam ends up in the shortened piece (root space)."""
+        offset = recentre_offset(self.origin, self.axis, self.length, self.factor)
+        return self.origin + self.axis * self.cut.start + offset
+
+
+def _geometry(placed: PlacedMesh) -> Geometry:
+    return Geometry(placed.vertices, placed.mesh.triangles, placed.mesh.uvs)
+
+
+def plan_cut(
+    prefab: Prefab,
+    factor: float,
+    *,
+    start: float | None = None,
+    slab: float | None = None,
+    step: float = DEFAULT_STEP,
+    margin: float = DEFAULT_MARGIN,
+) -> CutPlan:
+    """Find (or apply a given) cut that shortens a beam to `factor` of its length, keeping its pattern.
+
+    Args:
+        prefab: A beam or pole with two snap points.
+        factor: The new length as a fraction of the old, e.g. 0.5.
+        start: Use this slab start instead of searching (positions along the snap axis from the centre).
+        slab: Remove a slab of this length instead of the exact length, squashing the rest to fit (e.g. a
+            whole number of pattern repeats). It must not be longer than the length to remove.
+        step: Search step in metres.
+        margin: How far from the ends the slab must stay.
+
+    Returns:
+        The plan, with the seam mismatch of the chosen cut checked on every LOD level.
+
+    Raises:
+        ValueError: If the prefab isn't a two-snap-point piece or no cut fits.
+    """
+    beam = prefab.beam_axis()
+    if beam is None:
+        msg = f"{prefab.name} needs exactly two snap points to be shortened."
+        raise ValueError(msg)
+    origin, axis, length = beam
+    removal = length * (1.0 - factor)
+    original = placed_meshes(prefab)
+    scoring = combined([_geometry(m) for m in original])
+    positions = project(scoring.vertices, origin, axis)
+    extent = (float(positions.min()), float(positions.max())) if len(positions) else (-length / 2, length / 2)
+
+    if slab is not None and not 0 < slab <= removal:
+        msg = f"--slab must be between 0 and the length to remove ({removal:.3f} m)."
+        raise ValueError(msg)
+    if slab is None:
+        cut, candidates = plan_removal(scoring, origin, axis, length, removal, extent=extent, step=step, margin=margin)
+    else:
+        candidates = find_cuts(scoring, origin, axis, slab, extent=extent, step=step, margin=margin)
+        cut = choose_cut(candidates)
+    width = removal if slab is None else slab
+    if start is not None:
+        sections = (cross_section(scoring, origin, axis, start), cross_section(scoring, origin, axis, start + width))
+        cut = Cut(start, start + width, section_mismatch(*sections))
+    if cut is not None and slab is not None:
+        cut = Cut(cut.start, cut.end, cut.mismatch, cut.continuity, (length - removal) / (length - slab), cut.reflected)
+    if cut is None:
+        msg = f"No room to remove {removal:.3f} m from {prefab.name} ({length:g} m)."
+        raise ValueError(msg)
+
+    lod_mismatch = {}
+    for level in range(max(1, len(prefab.lod_renderer_ids()))):
+        level_geometry = combined([_geometry(m) for m in placed_meshes(prefab, lod=level)])
+        lod_mismatch[level] = section_mismatch(
+            cross_section(level_geometry, origin, axis, cut.start),
+            cross_section(level_geometry, origin, axis, cut.end),
+        )
+
+    shortened = shorten([_geometry(m) for m in original], origin, axis, length=length, factor=factor, cut=cut)
+    return CutPlan(prefab, factor, origin, axis, length, cut, candidates, lod_mismatch, original, shortened)

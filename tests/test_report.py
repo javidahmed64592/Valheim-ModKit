@@ -132,6 +132,7 @@ def test_format_cut_and_json(beam: Prefab) -> None:
     assert "other cuts with this slab" in text
     squashed = plan_cut(beam, 0.5, slab=0.8)
     assert "squashed by 16.7%" in format_cut(squashed)
+    assert "scaled evenly to 50%" in format_cut(plan_cut(beam, 0.5, slab=0))
     data = cut_json(squashed)
     assert data["scale"] == pytest.approx(0.833333)
     assert data["cut_end"] - data["cut_start"] == pytest.approx(0.8)

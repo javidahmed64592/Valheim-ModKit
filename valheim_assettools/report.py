@@ -244,7 +244,9 @@ def format_cut(plan: CutPlan, *, candidates: int = 5) -> str:
     ]
     if cut.mirrored:
         lines.append("  mirror cut: the seam joins halves of the pattern as a reflection (no whole-repeat cut fits)")
-    if cut.scale != 1.0:
+    if cut.length == 0:
+        lines.append(f"  no slab removed: the whole piece is scaled evenly to {cut.scale * 100:.0f}% of its length")
+    elif cut.scale != 1.0:
         lines.append(f"  slab shorter than the length to remove: the rest is squashed by {(1 - cut.scale) * 100:.1f}%")
     others = [c for c in plan.candidates if c != cut][:candidates]
     if others:

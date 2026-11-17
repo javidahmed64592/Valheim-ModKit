@@ -323,7 +323,8 @@ def plan_cut(
         factor: The new length as a fraction of the old, e.g. 0.5.
         start: Use this slab start instead of searching (positions along the snap axis from the centre).
         slab: Remove a slab of this length instead of the exact length, squashing the rest to fit (e.g. a
-            whole number of pattern repeats). It must not be longer than the length to remove.
+            whole number of pattern repeats). It must not be longer than the length to remove. 0 removes
+            nothing and scales the whole piece evenly, for pieces whose shape or texture can't be cut cleanly.
         step: Search step in metres.
         margin: How far from the ends the slab must stay.
 
@@ -344,11 +345,13 @@ def plan_cut(
     positions = project(scoring.vertices, origin, axis)
     extent = (float(positions.min()), float(positions.max())) if len(positions) else (-length / 2, length / 2)
 
-    if slab is not None and not 0 < slab <= removal:
+    if slab is not None and not 0 <= slab <= removal:
         msg = f"--slab must be between 0 and the length to remove ({removal:.3f} m)."
         raise ValueError(msg)
     if slab is None:
         cut, candidates = plan_removal(scoring, origin, axis, length, removal, extent=extent, step=step, margin=margin)
+    elif slab == 0:
+        cut, candidates = Cut(0.0, 0.0, 0.0), []
     else:
         candidates = find_cuts(scoring, origin, axis, slab, extent=extent, step=step, margin=margin)
         cut = choose_cut(candidates)

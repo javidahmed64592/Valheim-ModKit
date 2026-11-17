@@ -196,15 +196,13 @@ def cmd_cut(game: Game, args: argparse.Namespace) -> int:
             for geometry, mesh in zip(plan.shortened, before, strict=True)
         ]
         scale = args.size / max(plan.length, 1e-6)
-        seam = Marker(plan.seam, "seam", (80, 200, 255), plan.axis)
+        seam = [Marker(plan.seam, "seam", (80, 200, 255), plan.axis)] if plan.cut.length > 0 else []
         image = stack_images(
             [
                 render_views(
                     before, views=args.views, pixels_per_metre=scale, markers=snap_markers(prefab), title=prefab.name
                 ),
-                render_views(
-                    after, views=args.views, pixels_per_metre=scale, markers=[seam], title=f"x{args.factor:g}"
-                ),
+                render_views(after, views=args.views, pixels_per_metre=scale, markers=seam, title=f"x{args.factor:g}"),
             ]
         )
         args.out.mkdir(parents=True, exist_ok=True)
@@ -319,7 +317,9 @@ def _add_cut(commands: Subparsers) -> None:
     cut.add_argument("names", nargs="+", help="Prefab names.")
     cut.add_argument("--factor", type=float, default=0.5, help="New length as a fraction of the old (default 0.5).")
     cut.add_argument("--at", type=float, help="Start the slab here (metres from the centre) instead of searching.")
-    cut.add_argument("--slab", type=float, help="Remove this much (e.g. whole repeats) and squash the rest to fit.")
+    cut.add_argument(
+        "--slab", type=float, help="Remove this much (e.g. whole repeats) and squash the rest to fit; 0 = scale evenly."
+    )
     cut.add_argument("--step", type=float, default=0.005, help="Search step in metres (default 0.005).")
     cut.add_argument("--margin", type=float, default=0.05, help="Keep the slab this far from the ends (default 0.05).")
     cut.add_argument("--candidates", type=int, default=5, help="Other good cuts to list (default 5).")

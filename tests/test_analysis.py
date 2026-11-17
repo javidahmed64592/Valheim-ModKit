@@ -161,6 +161,11 @@ def test_plan_cut_options(beam: Prefab) -> None:
     slab = plan_cut(beam, 0.5, slab=0.8)
     assert slab.cut.length == pytest.approx(0.8)
     assert slab.cut.scale == pytest.approx(1.0 / 1.2)
+    scaled = plan_cut(beam, 0.5, slab=0)
+    assert scaled.cut.length == 0
+    assert scaled.cut.scale == pytest.approx(0.5)
+    xs = scaled.shortened[0].vertices[:, 0]
+    assert xs.max() - xs.min() == pytest.approx(1.0)
     with pytest.raises(ValueError, match="--slab must be"):
         plan_cut(beam, 0.5, slab=1.5)
     with pytest.raises(ValueError, match="No room"):

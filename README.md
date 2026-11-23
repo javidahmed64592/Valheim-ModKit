@@ -67,6 +67,7 @@ Print a prefab's hierarchy with each node's transform and components:
 - materials and colliders
 - LOD groups and script classes
 - the snap points and beam axis
+- for UI prefabs (such as `BuildUIV2`, the build menu), each RectTransform's anchors, position, size and pivot
 
 ```sh
 uv run valheim-assets prefab woodiron_beam

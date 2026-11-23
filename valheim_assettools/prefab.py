@@ -282,6 +282,15 @@ def read_component(reader: Any, node: PrefabNode, *, fields: bool) -> Component:
         lod_group = reader.read()
         details["lod_renderer_ids"] = [[int(r.renderer.m_PathID) for r in lod.renderers] for lod in lod_group.m_LODs]
         details["lod_heights"] = [round(float(lod.screenRelativeHeight), 4) for lod in lod_group.m_LODs]
+    elif raw == "RectTransform":
+        rect = reader.read()
+        details.update(
+            anchor_min=_vec2(rect.m_AnchorMin),
+            anchor_max=_vec2(rect.m_AnchorMax),
+            anchored_position=_vec2(rect.m_AnchoredPosition),
+            size_delta=_vec2(rect.m_SizeDelta),
+            pivot=_vec2(rect.m_Pivot),
+        )
     elif raw == "MonoBehaviour" and fields:
         details["fields"] = component_fields(reader)
     return component
@@ -321,7 +330,8 @@ def _read_node(
     )
     for entry in game_object.m_Component:
         pointer = entry.component
-        if pointer.m_PathID == transform.object_reader.path_id:
+        # A plain Transform is already shown as the node's position; a UI RectTransform also has anchors.
+        if pointer.m_PathID == transform.object_reader.path_id and transform.object_reader.type.name != "RectTransform":
             continue
         node.components.append(read_component(pointer.deref(), node, fields=fields))
     node.children = [
@@ -338,6 +348,21 @@ def _read_node(
         for child in transform.m_Children
     ]
     return node
+
+
+def _root_transform(game_object: Any) -> Any:  # noqa: ANN401
+    """The GameObject's Transform, or its RectTransform for UI prefabs (UnityPy only looks for a Transform)."""
+    if game_object.m_Transform is not None:
+        return game_object.m_Transform
+    for entry in game_object.m_Component:
+        if entry.component.deref().type.name == "RectTransform":
+            return entry.component
+    msg = f"{game_object.m_Name} has no Transform or RectTransform"
+    raise ValueError(msg)
+
+
+def _vec2(value: Any) -> tuple[float, float]:  # noqa: ANN401
+    return (round(float(value.x), 3), round(float(value.y), 3))
 
 
 def read_prefab(
@@ -363,7 +388,7 @@ def read_prefab(
     """
     game_object = game_object_reader.read()
     root = _read_node(
-        game_object.m_Transform.read(),
+        _root_transform(game_object).read(),
         np.eye(4),
         "",
         parent_visible=True,

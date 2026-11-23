@@ -183,3 +183,41 @@ def test_material_texture_edge_cases() -> None:
     assert info.textures["_DetailTex"] == "t 8x8 scale=(2.0, 1.0) offset=(0.0, 0.0)"
     assert info.textures["_MainTex"].startswith("<unresolved")
     assert info.main_texture is None
+
+
+def _ui_node(name: str) -> Node:
+    """A node whose transform is a UI RectTransform, which UnityPy's m_Transform doesn't find."""
+    node = Node(name)
+    node.transform_reader.type.name = "RectTransform"
+    node.transform.m_AnchorMin = vec(0, 1, 0)
+    node.transform.m_AnchorMax = vec(1, 1, 0)
+    node.transform.m_AnchoredPosition = vec(0, -39, 0)
+    node.transform.m_SizeDelta = vec(-36, 32, 0)
+    node.transform.m_Pivot = vec(0.5, 0.5, 0)
+    node.game_object.m_Transform = None
+    return node
+
+
+def test_ui_prefab_with_rect_transforms() -> None:
+    """UI prefabs are read through their RectTransforms, which are listed with their anchors and size."""
+    root = _ui_node("BuildUIV2")
+    root.child(_ui_node("TabContainer"))
+    prefab = read_prefab(root.go_reader)
+    tabs = prefab.find("TabContainer")
+    assert [c.kind for c in tabs.components] == ["RectTransform"]
+    assert tabs.components[0].details == {
+        "anchor_min": (0.0, 1.0),
+        "anchor_max": (1.0, 1.0),
+        "anchored_position": (0.0, -39.0),
+        "size_delta": (-36.0, 32.0),
+        "pivot": (0.5, 0.5),
+    }
+
+
+def test_prefab_without_transform() -> None:
+    """A GameObject with no transform at all can't be read as a prefab."""
+    node = Node("broken")
+    node.game_object.m_Transform = None
+    node.game_object.m_Component = []
+    with pytest.raises(ValueError, match="no Transform or RectTransform"):
+        read_prefab(node.go_reader)

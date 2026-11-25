@@ -162,3 +162,7 @@ cython_debug/
 
 # Game assets extracted by the tools (never commit these)
 out/
+
+# The ModCheck helper (tools/ModCheck) build output
+tools/ModCheck/bin/
+tools/ModCheck/obj/

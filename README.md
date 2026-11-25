@@ -27,6 +27,7 @@ It reads the game files in place and never copies game assets into the repo: eve
   - [survey](#survey)
   - [dump](#dump)
   - [index](#index)
+  - [game-check](#game-check)
 - [How it works](#how-it-works)
 - [Development](#development)
 - [License](#license)
@@ -166,6 +167,24 @@ Rebuild the cached index of which bundle holds which file. This normally happens
 ```sh
 uv run valheim-assets index
 ```
+
+### game-check
+
+After a Valheim update, check every mod against the new game in one go.
+It finds the `Valheim-*` mod repositories next to this one (or in `--mods-dir`, or `$VALHEIM_MODS_DIR`) and looks for the three ways an update breaks a mod:
+
+- **Source:** each mod is built against the installed game, after deleting Krafs.Publicizer's cached copy of the game assembly (`obj/*/PublicizedAssemblies`), which never refreshes on its own. A removed or renamed type or member shows up as a build error.
+- **Built DLLs:** a changed signature, such as an added optional parameter, still compiles, but DLLs built before it fail at runtime with `MissingMethodException`. Every game member a DLL uses is resolved against the installed game. `--plugins` checks the mods installed in a profile (the published DLLs). `--ci` also builds each mod the way CI does, against its older reference package, and checks that DLL, which is what gets published from CI.
+- **Harmony patch targets:** targets named by string (`[HarmonyPatch(typeof(Player), "CopyPiece")]`) aren't checked by the compiler, so every `[HarmonyPatch]` target is resolved too. Patches that pick their target in code (`TargetMethod`) can't be checked; `-v` lists them.
+
+```sh
+uv run valheim-assets game-check --plugins ~/.config/r2modmanPlus-local/Valheim/profiles/Modded/BepInEx/plugins
+uv run valheim-assets game-check --ci
+uv run valheim-assets game-check --if-changed   # does nothing unless the game changed since a check that passed
+```
+
+It prints the game version and whether it changed since the last check, then each mod and DLL with what's broken, and exits with 1 if anything is.
+The metadata is read by a small C# helper, `tools/ModCheck` (Mono.Cecil), built with the .NET SDK the mods already use the first time it's needed.
 
 ## How it works
 

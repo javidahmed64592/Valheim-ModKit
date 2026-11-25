@@ -26,9 +26,10 @@ from valheim_assettools.bundle_index import load_cab_index
 from valheim_assettools.cut import KeepSpan
 from valheim_assettools.environment import Game
 from valheim_assettools.export import export_obj, safe_name
+from valheim_assettools.gamecheck import Options, format_report, run_game_check
 from valheim_assettools.icon import cut_icon, piece_icon
 from valheim_assettools.manifest import AssetNotFoundError
-from valheim_assettools.paths import DEFAULT_OUTPUT_DIR, GameNotFoundError, GamePaths
+from valheim_assettools.paths import DEFAULT_OUTPUT_DIR, GameNotFoundError, GamePaths, cache_dir
 from valheim_assettools.prefab import Prefab, read_prefab
 from valheim_assettools.render import DEFAULT_VIEWS, VIEWS, Marker, RenderMesh, render_views, stack_images
 from valheim_assettools.report import (
@@ -249,13 +250,57 @@ def cmd_index(game: Game, args: argparse.Namespace) -> int:
     return 0
 
 
+MODS_DIR_ENV = "VALHEIM_MODS_DIR"
+Subparsers = Any
+
+
+def cmd_game_check(paths: GamePaths, args: argparse.Namespace) -> int:
+    """Check every mod against the installed game: builds, built DLLs and Harmony patch targets."""
+    mods_dir = args.mods_dir or Path(os.environ.get(MODS_DIR_ENV) or Path.cwd().parent)
+    options = Options(
+        game_dir=paths.game_dir,
+        mods_dir=mods_dir,
+        plugin_dirs=list(args.plugins or []),
+        ci=args.ci,
+        if_changed=args.if_changed,
+    )
+    report = run_game_check(options, cache_dir())
+    if report is None:
+        return 0
+    print()
+    print(format_report(report, verbose=args.verbose))
+    return 1 if report.problems else 0
+
+
+def _add_game_check(commands: Subparsers) -> None:
+    check = commands.add_parser(
+        "game-check",
+        help="After a game update: build every mod against the game and check built DLLs and patch targets.",
+    )
+    check.add_argument(
+        "--mods-dir",
+        type=Path,
+        help=f"Folder holding the Valheim-* mod repositories (default: ${MODS_DIR_ENV}, or this folder's parent).",
+    )
+    check.add_argument(
+        "--plugins",
+        type=Path,
+        action="append",
+        help="Also check the mods' DLLs installed here, e.g. a profile's BepInEx/plugins folder. Repeatable.",
+    )
+    check.add_argument("--ci", action="store_true", help="Also build each mod the way CI does and check that DLL.")
+    check.add_argument(
+        "--if-changed",
+        action="store_true",
+        help="Do nothing if the game hasn't changed since a check that found no problems (for timers).",
+    )
+    check.set_defaults(handler=cmd_game_check, needs_game=False)
+
+
 def _add_mesh_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--lod", type=int, default=0, help="LOD level to use (default 0, the most detailed).")
     parser.add_argument("--all-lods", action="store_true", help="Use every renderer, whatever its LOD.")
     parser.add_argument("--hidden", action="store_true", help="Include inactive nodes (snow, worn, broken).")
-
-
-Subparsers = Any
 
 
 def _add_find(commands: Subparsers) -> None:
@@ -367,7 +412,17 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--game-dir", type=Path, help="Valheim install folder (default: $VALHEIM_DIR).")
     parser.add_argument("-v", "--verbose", action="store_true", help="Show which bundles are loaded.")
     commands = parser.add_subparsers(dest="command", required=True)
-    for add in (_add_find, _add_prefab, _add_profile, _add_render, _add_export, _add_survey, _add_cut, _add_dump):
+    for add in (
+        _add_find,
+        _add_prefab,
+        _add_profile,
+        _add_render,
+        _add_export,
+        _add_survey,
+        _add_cut,
+        _add_dump,
+        _add_game_check,
+    ):
         add(commands)
     index = commands.add_parser("index", help="Rebuild the cached index of which bundle holds which file.")
     index.set_defaults(handler=cmd_index)
@@ -393,7 +448,10 @@ def main(argv: Sequence[str] | None = None, *, game_factory: Callable[[GamePaths
     if args.verbose:
         logging.getLogger("valheim_assettools").setLevel(logging.DEBUG)
     try:
-        game = game_factory(GamePaths.resolve(args.game_dir))
+        paths = GamePaths.resolve(args.game_dir)
+        if not getattr(args, "needs_game", True):
+            return args.handler(paths, args)
+        game = game_factory(paths)
         return args.handler(game, args)
     except (GameNotFoundError, AssetNotFoundError) as error:
         print(f"error: {error}", file=sys.stderr)

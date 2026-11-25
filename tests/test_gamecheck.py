@@ -24,7 +24,9 @@ from valheim_assettools.gamecheck import (
     fingerprint,
     format_report,
     load_state,
+    notification,
     published_dlls,
+    refresh_decompiled,
     run_command,
     run_game_check,
     save_state,
@@ -245,6 +247,8 @@ def test_run_game_check(managed: Path, tmp_path: Path) -> None:
     assert problems == {"Valheim-Broken": 4, "Valheim-Failing": 2, "Valheim-Good": 0}
     assert [Path(dll.dll).name for dll in report.published] == ["Good.dll"]
     assert report.problems == 6
+    local_builds = [call for call in runner.calls if call[0][:2] == ["dotnet", "build"] and "VALHEIM_DIR" in call[2]]
+    assert {call[2]["VALHEIM_DIR"] for call in local_builds} == {str(tmp_path / "Valheim")}
     ci_builds = [call for call in runner.calls if call[2].get("GITHUB_ACTIONS") == "true"]
     assert len(ci_builds) == 3
     assert any("CI does" in line for line in logged)
@@ -301,6 +305,10 @@ def test_format_report() -> None:
     assert quiet.endswith("Everything works with this game version.")
     assert "(first check)" in format_report(Report("1.0.30", "x", None))
     assert "1 problem found." in format_report(Report("1.0.30", "x", None, mods=[ModReport("M", build_errors=["e"])]))
+    many = format_report(Report("1.0.30", "x", None, mods=[ModReport("M", build_errors=[f"e{i}" for i in range(12)])]))
+    assert "    build error: e9" in many
+    assert "e10" not in many
+    assert "    ...and 2 more build errors" in many
 
 
 def test_run_command(tmp_path: Path) -> None:
@@ -335,3 +343,160 @@ def test_cli_game_check(game_dir: Path, monkeypatch: pytest.MonkeyPatch, capsys:
     assert seen[0].game_dir == game_dir
     assert cli.main(["game-check", "--if-changed", "--mods-dir", "/elsewhere"], game_factory=no_game) == 0
     assert seen[1].mods_dir == Path("/elsewhere")
+
+
+def test_cli_game_check_notifies(
+    game_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """`--notify` shows the result on the desktop and the full report is kept in the cache folder."""
+    seen: list[Options] = []
+    sent: list[list[str]] = []
+
+    def fake_run(options: Options, state_dir: Path) -> Report | None:
+        seen.append(options)
+        return Report("1.0.30", "x", None, mods=[ModReport("Valheim-Fine")])
+
+    def fake_command(command: Sequence[str], *_: object) -> CommandResult:
+        sent.append(list(command))
+        return CommandResult(0, "")
+
+    monkeypatch.setattr(cli, "run_game_check", fake_run)
+    monkeypatch.setattr(cli, "run_command", fake_command)
+    monkeypatch.setattr(cli, "cache_dir", lambda: tmp_path / "cache")
+    assert cli.main(["game-check", "--notify", "--decompiled", "/decompiled"]) == 0
+    capsys.readouterr()
+    assert seen[0].decompiled == Path("/decompiled")
+    assert sent == [
+        [
+            "notify-send",
+            "--app-name=Valheim mods",
+            "--urgency=normal",
+            "Valheim 1.0.30: all 1 mods work",
+            "Checked after the game changed.",
+        ]
+    ]
+    assert "Valheim-Fine: ok" in (tmp_path / "cache" / gamecheck.REPORT_FILE_NAME).read_text()
+
+
+@dataclass
+class FakeDecompiler:
+    """Answers the git and ilspycmd commands of `refresh_decompiled`."""
+
+    tracked: list[str] = field(default_factory=lambda: [".gitignore", "Old.cs", "assembly_utils/Gone.cs"])
+    not_git: bool = False
+    ilspy_fails: bool = False
+    changed: bool = True
+    commit_fails: bool = False
+    calls: list[list[str]] = field(default_factory=list)
+
+    def __call__(self, command: Sequence[str], cwd: Path | None, env: Mapping[str, str] | None) -> CommandResult:
+        """Run a fake command."""
+        command = list(command)
+        self.calls.append(command)
+        if command[:2] == ["git", "ls-files"]:
+            return CommandResult(
+                128 if self.not_git else 0, "fatal: not a git repository" if self.not_git else "\n".join(self.tracked)
+            )
+        if command[0] == "ilspy":
+            return CommandResult(1 if self.ilspy_fails else 0, "Error: bad\n\nassembly")
+        if command[:2] == ["git", "status"]:
+            return CommandResult(0, " M Old.cs\n" if self.changed else "")
+        if command[:2] == ["git", "commit"]:
+            return CommandResult(1 if self.commit_fails else 0, "no author")
+        return CommandResult(0, "")
+
+
+def test_refresh_decompiled(tmp_path: Path) -> None:
+    """The old code is removed (except .gitignore), each assembly is decompiled into its folder and committed."""
+    repo = tmp_path / "decompiled"
+    (repo / "assembly_utils").mkdir(parents=True)
+    for name in (".gitignore", "Old.cs", "assembly_utils/Gone.cs"):
+        (repo / name).write_text("x")
+    runner = FakeDecompiler()
+    assert refresh_decompiled(repo, tmp_path / "Managed", "1.0.30", runner, ilspy="ilspy") == []
+    assert (repo / ".gitignore").exists()
+    assert not (repo / "Old.cs").exists()
+    assert not (repo / "assembly_utils" / "Gone.cs").exists()
+    ilspy = [call for call in runner.calls if call[0] == "ilspy"]
+    assert [(call[3], Path(call[4]).name) for call in ilspy] == [
+        (str(repo), "assembly_valheim.dll"),
+        (str(repo / "assembly_utils"), "assembly_utils.dll"),
+        (str(repo / "assembly_guiutils"), "assembly_guiutils.dll"),
+    ]
+    commit = runner.calls[-1]
+    assert commit[:3] == ["git", "commit", "-q"]
+    assert commit[-1].startswith("Valheim 1.0.30 (decompiled ")
+
+
+def test_refresh_decompiled_problems(tmp_path: Path) -> None:
+    """Nothing to commit is fine; a missing repository, a failed decompile or commit are reported."""
+    unchanged = FakeDecompiler(tracked=[], changed=False)
+    assert refresh_decompiled(tmp_path, tmp_path, "1", unchanged, ilspy="ilspy") == []
+    assert not any(call[:2] == ["git", "commit"] for call in unchanged.calls)
+    assert "isn't a git repository" in refresh_decompiled(tmp_path, tmp_path, "1", FakeDecompiler(not_git=True))[0]
+    failed = refresh_decompiled(tmp_path, tmp_path, "1", FakeDecompiler(tracked=[], ilspy_fails=True), ilspy="ilspy")
+    assert failed == [
+        "decompiling assembly_valheim failed (`git checkout .` there restores the old code): Error: bad / assembly"
+    ]
+    uncommitted = refresh_decompiled(
+        tmp_path, tmp_path, "1", FakeDecompiler(tracked=[], commit_fails=True), ilspy="ilspy"
+    )
+    assert uncommitted == ["committing the decompiled code failed: no author"]
+
+
+def test_ilspycmd_falls_back_to_the_dotnet_tools_folder(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The decompiler is found on the PATH, or in ~/.dotnet/tools where `dotnet tool install -g` puts it."""
+    monkeypatch.setattr(gamecheck.shutil, "which", lambda _: None)
+    assert gamecheck.ilspycmd().endswith(".dotnet/tools/ilspycmd")
+    monkeypatch.setattr(gamecheck.shutil, "which", lambda _: "/bin/ilspycmd")
+    assert gamecheck.ilspycmd() == "/bin/ilspycmd"
+
+
+def test_run_game_check_decompiles_once_per_game(
+    managed: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The decompiled code is refreshed when the game changes; a failed refresh counts as a problem and is retried."""
+    make_repo(tmp_path / "mods", "Good")
+    runner = FakeRunner()
+    refreshed: list[str] = []
+    result: list[str] = ["ilspycmd missing"]
+
+    def fake_refresh(repo: Path, managed: Path, version: str, runner: object) -> list[str]:
+        refreshed.append(version)
+        return list(result)
+
+    monkeypatch.setattr(gamecheck, "refresh_decompiled", fake_refresh)
+    options = options_for(tmp_path, if_changed=True)
+    options.decompiled = tmp_path / "decompiled"
+    modcheck = ModCheck(runner, project=tmp_path / "ModCheck")
+
+    def check() -> Report | None:
+        return run_game_check(options, tmp_path / "state", runner=runner, log=lambda _: None, modcheck=modcheck)
+
+    failed = check()
+    assert failed is not None
+    assert failed.problems == 1
+    assert "Decompiled code: ilspycmd missing" in format_report(failed)
+    result.clear()
+    assert check() is not None
+    assert check() is None
+    assert refreshed == ["1.0.30", "1.0.30"]
+    assert (load_state(tmp_path / "state") or {}).get("decompiled") == fingerprint(managed)
+
+
+def test_notification() -> None:
+    """The notification names what's broken and where the details are."""
+    details = Path("/cache/game-check.txt")
+    fine = Report("1.0.30", "x", None, mods=[ModReport("Valheim-A"), ModReport("Valheim-B")])
+    assert notification(fine, details) == ("Valheim 1.0.30: all 2 mods work", "Checked after the game changed.")
+    broken = Report(
+        "1.0.30",
+        "x",
+        None,
+        mods=[ModReport("Valheim-A", build_errors=["e"]), ModReport("Valheim-B")],
+        published=[DllReport("/p/BetterHammer.dll", missing=["m"])],
+        decompile_errors=["e"],
+    )
+    title, body = notification(broken, details)
+    assert title == "Valheim 1.0.30: 3 mods need fixing"
+    assert body == "A, installed BetterHammer, the decompiled code\nDetails: /cache/game-check.txt"

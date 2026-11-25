@@ -1,0 +1,14 @@
+[Unit]
+Description=Check the Valheim mods against the updated game
+
+[Service]
+Type=oneshot
+WorkingDirectory=@REPO@
+Environment=PATH=@PATH@
+Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1
+Environment=BEPINEX_PROFILE_DIR=@BEPINEX_PROFILE_DIR@
+# Steam writes the update in stages; give it time to finish before reading the game.
+ExecStartPre=@SLEEP@ 120
+ExecStart=@UV@ run --quiet valheim-assets --game-dir @GAME_DIR@ game-check --if-changed --ci --notify @ARGS@
+# game-check exits 1 when it found problems; that's a result, not a failed service.
+SuccessExitStatus=1

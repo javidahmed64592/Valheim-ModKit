@@ -26,7 +26,14 @@ from valheim_assettools.bundle_index import load_cab_index
 from valheim_assettools.cut import KeepSpan
 from valheim_assettools.environment import Game
 from valheim_assettools.export import export_obj, safe_name
-from valheim_assettools.gamecheck import Options, format_report, run_game_check
+from valheim_assettools.gamecheck import (
+    REPORT_FILE_NAME,
+    Options,
+    format_report,
+    notification,
+    run_command,
+    run_game_check,
+)
 from valheim_assettools.icon import cut_icon, piece_icon
 from valheim_assettools.manifest import AssetNotFoundError
 from valheim_assettools.paths import DEFAULT_OUTPUT_DIR, GameNotFoundError, GamePaths, cache_dir
@@ -263,12 +270,21 @@ def cmd_game_check(paths: GamePaths, args: argparse.Namespace) -> int:
         plugin_dirs=list(args.plugins or []),
         ci=args.ci,
         if_changed=args.if_changed,
+        decompiled=args.decompiled,
     )
     report = run_game_check(options, cache_dir())
     if report is None:
         return 0
+    text = format_report(report, verbose=args.verbose)
+    details = cache_dir() / REPORT_FILE_NAME
+    details.parent.mkdir(parents=True, exist_ok=True)
+    details.write_text(text + "\n", encoding="utf-8")
     print()
-    print(format_report(report, verbose=args.verbose))
+    print(text)
+    if args.notify:
+        title, body = notification(report, details)
+        urgency = "critical" if report.problems else "normal"
+        run_command(["notify-send", "--app-name=Valheim mods", f"--urgency={urgency}", title, body])
     return 1 if report.problems else 0
 
 
@@ -292,8 +308,14 @@ def _add_game_check(commands: Subparsers) -> None:
     check.add_argument(
         "--if-changed",
         action="store_true",
-        help="Do nothing if the game hasn't changed since a check that found no problems (for timers).",
+        help="Do nothing if the game hasn't changed since a check that found no problems.",
     )
+    check.add_argument(
+        "--decompiled",
+        type=Path,
+        help="Also decompile the game into this local git repository and commit it, when the game changed.",
+    )
+    check.add_argument("--notify", action="store_true", help="Show a desktop notification with the result.")
     check.set_defaults(handler=cmd_game_check, needs_game=False)
 
 

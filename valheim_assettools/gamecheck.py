@@ -9,7 +9,9 @@ A game update can break a mod in three ways, and each needs its own check:
   runtime. The ModCheck helper resolves every game member a DLL uses against the installed game.
 - Harmony patch targets named by string aren't compile-checked. ModCheck resolves every `[HarmonyPatch]` target.
 
-The last checked game is remembered, so `--if-changed` can skip unchanged games (for running on a timer).
+The last checked game is remembered, so `--if-changed` can skip unchanged games (for running whenever Steam touches
+the game, or at the start of every work session). `--decompiled` also keeps a local git repository of the decompiled
+game code up to date, one commit per game change, so `git diff` there lists what an update changed.
 """
 
 import hashlib
@@ -26,11 +28,14 @@ from pathlib import Path
 
 FINGERPRINT_FILES = ("assembly_valheim.dll", "assembly_utils.dll", "assembly_guiutils.dll")
 STATE_FILE_NAME = "game-check.json"
+REPORT_FILE_NAME = "game-check.txt"
+DECOMPILED_EXTRAS = ("assembly_utils", "assembly_guiutils")
 MOD_PREFIX = "Valheim-"
 MODCHECK_PROJECT = Path(__file__).resolve().parents[1] / "tools" / "ModCheck"
 BUILD_ENV = {"MSBuildEnableWorkloadResolver": "false"}
 CI_ENV = {"GITHUB_ACTIONS": "true"}
 SKIPPED_COPY_DIRS = ("bin/", "obj/", "dist/")
+SHOWN_BUILD_ERRORS = 10
 
 
 @dataclass(frozen=True)
@@ -111,6 +116,8 @@ class Report:
     previous: dict[str, str] | None
     mods: list[ModReport] = field(default_factory=list)
     published: list[DllReport] = field(default_factory=list)
+    decompiled: str | None = None
+    decompile_errors: list[str] = field(default_factory=list)
 
     @property
     def changed(self) -> bool:
@@ -120,7 +127,11 @@ class Report:
     @property
     def problems(self) -> int:
         """How many things are broken."""
-        return sum(mod.problems for mod in self.mods) + sum(dll.problems for dll in self.published)
+        return (
+            sum(mod.problems for mod in self.mods)
+            + sum(dll.problems for dll in self.published)
+            + len(self.decompile_errors)
+        )
 
 
 def managed_dir(game_dir: Path) -> Path:
@@ -160,6 +171,8 @@ def save_state(state_dir: Path, report: Report) -> None:
         "checked": datetime.now(UTC).isoformat(timespec="seconds"),
         "problems": str(report.problems),
     }
+    if report.decompiled:
+        state["decompiled"] = report.decompiled
     (state_dir / STATE_FILE_NAME).write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
 
 
@@ -301,6 +314,50 @@ class ModCheck:
         return reports
 
 
+def ilspycmd() -> str:
+    """Return the ILSpy command line decompiler: on the PATH, or where `dotnet tool install -g` puts it."""
+    return shutil.which("ilspycmd") or str(Path.home() / ".dotnet" / "tools" / "ilspycmd")
+
+
+def refresh_decompiled(repo: Path, managed: Path, version: str, runner: Runner, ilspy: str | None = None) -> list[str]:
+    """Replace a git repository's decompiled game code with the installed game's, and commit it.
+
+    The game's own assembly goes at the root, assembly_utils and assembly_guiutils in folders of those names, so
+    `git diff HEAD~1` lists what the last update changed.
+
+    Args:
+        repo: The local git repository holding the decompiled code (never pushed: it's the game's code).
+        managed: The game's Managed folder.
+        version: The game version, for the commit message.
+        runner: Runs commands.
+        ilspy: The decompiler (default: ilspycmd).
+
+    Returns:
+        What went wrong; empty if the repository is up to date.
+    """
+    listed = runner(["git", "ls-files"], repo, None)
+    if listed.returncode != 0:
+        return [f"{repo} isn't a git repository: {listed.output.strip()}"]
+    for name in listed.output.splitlines():
+        if name and name != ".gitignore":
+            (repo / name).unlink(missing_ok=True)
+
+    ilspy = ilspy or ilspycmd()
+    targets = [(repo, "assembly_valheim"), *((repo / name, name) for name in DECOMPILED_EXTRAS)]
+    for folder, name in targets:
+        result = runner([ilspy, "-p", "-o", str(folder), str(managed / f"{name}.dll")], None, None)
+        if result.returncode != 0:
+            tail = " / ".join(line for line in result.output.splitlines() if line.strip())[-300:]
+            return [f"decompiling {name} failed (`git checkout .` there restores the old code): {tail}"]
+
+    runner(["git", "add", "-A"], repo, None)
+    if not runner(["git", "status", "--porcelain"], repo, None).output.strip():
+        return []
+    today = datetime.now(UTC).date().isoformat()
+    result = runner(["git", "commit", "-q", "-m", f"Valheim {version} (decompiled {today})"], repo, None)
+    return [] if result.returncode == 0 else [f"committing the decompiled code failed: {result.output.strip()}"]
+
+
 @dataclass
 class Options:
     """What to check."""
@@ -310,6 +367,7 @@ class Options:
     plugin_dirs: list[Path] = field(default_factory=list)
     ci: bool = False
     if_changed: bool = False
+    decompiled: Path | None = None
 
 
 def published_dlls(plugin_dirs: Sequence[Path], names: set[str]) -> list[Path]:
@@ -342,20 +400,33 @@ def run_game_check(
     managed = managed_dir(options.game_dir)
     previous = load_state(state_dir)
     current = fingerprint(managed)
-    if options.if_changed and previous and previous.get("fingerprint") == current and previous.get("problems") == "0":
+    decompiled = (previous or {}).get("decompiled")
+    up_to_date = options.decompiled is None or decompiled == current
+    if (
+        options.if_changed
+        and previous
+        and previous.get("fingerprint") == current
+        and previous.get("problems") == "0"
+        and up_to_date
+    ):
         version, checked = previous.get("version", "?"), previous.get("checked", "?")
         log(f"Valheim {version} hasn't changed since the last check ({checked}).")
         return None
 
     modcheck = modcheck or ModCheck(runner)
-    report = Report(version=modcheck.version(managed), fingerprint=current, previous=previous)
+    report = Report(version=modcheck.version(managed), fingerprint=current, previous=previous, decompiled=decompiled)
+    if options.decompiled is not None and not up_to_date:
+        log(f"Valheim {report.version}: decompiling into {options.decompiled}...")
+        report.decompile_errors = refresh_decompiled(options.decompiled, managed, report.version, runner)
+        if not report.decompile_errors:
+            report.decompiled = current
     repos = find_mod_repos(options.mods_dir)
     log(f"Valheim {report.version}: checking {len(repos)} mods in {options.mods_dir}")
 
     for repo in repos:
         log(f"  {repo.name}: building against the installed game...")
         clear_publicizer_cache(repo)
-        mod = ModReport(name=repo.name, build_errors=build(repo, runner))
+        mod = ModReport(name=repo.name, build_errors=build(repo, runner, {"VALHEIM_DIR": str(options.game_dir)}))
         dll = repo / "bin" / "Release" / f"{assembly_name(repo)}.dll"
         if not mod.build_errors and dll.is_file():
             mod.built = next(iter(modcheck.check(managed, [dll])), None)
@@ -399,12 +470,13 @@ def format_report(report: Report, *, verbose: bool = False) -> str:
     else:
         changed = "unchanged since the last check"
     lines = [f"Valheim {report.version} ({changed})", ""]
+    lines.extend(f"Decompiled code: {error}" for error in report.decompile_errors)
 
     for mod in report.mods:
         lines.append(f"{mod.name}: {'ok' if mod.problems == 0 else _count(mod.problems, 'problem')}")
-        lines.extend(f"    build error: {error}" for error in mod.build_errors)
+        lines.extend(_error_lines(mod.build_errors, "build error"))
         lines.extend(_dll_lines(mod.built, "", verbose=verbose))
-        lines.extend(f"    CI build error: {error}" for error in mod.ci_errors)
+        lines.extend(_error_lines(mod.ci_errors, "CI build error"))
         lines.extend(_dll_lines(mod.ci, "CI build: ", verbose=verbose))
 
     if report.published:
@@ -422,6 +494,36 @@ def format_report(report: Report, *, verbose: bool = False) -> str:
         else f"{_count(report.problems, 'problem')} found."
     )
     return "\n".join(lines)
+
+
+def notification(report: Report, details: Path) -> tuple[str, str]:
+    """Return a desktop notification's title and text for a report.
+
+    Args:
+        report: What was found.
+        details: Where the full report was written.
+
+    Returns:
+        The title and the text.
+    """
+    broken = [mod.name.removeprefix(MOD_PREFIX) for mod in report.mods if mod.problems]
+    broken.extend(f"installed {Path(dll.dll).stem}" for dll in report.published if dll.problems)
+    if report.decompile_errors:
+        broken.append("the decompiled code")
+    if not broken:
+        return f"Valheim {report.version}: all {len(report.mods)} mods work", "Checked after the game changed."
+    return (
+        f"Valheim {report.version}: {_count(len(broken), 'mod')} need fixing",
+        f"{', '.join(broken)}\nDetails: {details}",
+    )
+
+
+def _error_lines(errors: list[str], label: str) -> list[str]:
+    """List the first build errors; a missing reference can cause hundreds."""
+    lines = [f"    {label}: {error}" for error in errors[:SHOWN_BUILD_ERRORS]]
+    if len(errors) > SHOWN_BUILD_ERRORS:
+        lines.append(f"    ...and {len(errors) - SHOWN_BUILD_ERRORS} more {label}s")
+    return lines
 
 
 def _dll_lines(dll: DllReport | None, prefix: str, *, verbose: bool) -> list[str]:

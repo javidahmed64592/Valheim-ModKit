@@ -181,10 +181,32 @@ It finds the `Valheim-*` mod repositories next to this one (or in `--mods-dir`, 
 uv run valheim-assets game-check --plugins ~/.config/r2modmanPlus-local/Valheim/profiles/Modded/BepInEx/plugins
 uv run valheim-assets game-check --ci
 uv run valheim-assets game-check --if-changed   # does nothing unless the game changed since a check that passed
+uv run valheim-assets game-check --decompiled ../valheim-decompiled --notify
 ```
 
 It prints the game version and whether it changed since the last check, then each mod and DLL with what's broken, and exits with 1 if anything is.
+The full report is also kept in `~/.cache/valheim-asset-tools/game-check.txt`.
+`--decompiled` decompiles the game (`ilspycmd`) into a local git repository and commits it whenever the game changed, so `git diff HEAD~1` there lists what an update changed. Keep that repository local: it's the game's code.
+`--notify` shows the result as a desktop notification.
 The metadata is read by a small C# helper, `tools/ModCheck` (Mono.Cecil), built with the .NET SDK the mods already use the first time it's needed.
+
+#### Running it automatically
+
+`tools/update-watch` runs the check without anyone having to remember it:
+
+- **When Steam updates the game:** `tools/update-watch/install.sh [game-check options]` installs a systemd user unit that watches `assembly_valheim.dll`, waits two minutes for Steam to finish, then runs `game-check --if-changed --ci --notify` (and `--decompiled ../valheim-decompiled` if that repository exists). It needs `VALHEIM_DIR` and `BEPINEX_PROFILE_DIR`, which the mods' builds read. Run it by hand with `systemctl --user start valheim-game-check.service`; its output is in `journalctl --user -u valheim-game-check`.
+- **When a Claude Code session starts in a mod repository:** `tools/update-watch/session-start.sh` is a `SessionStart` hook. In a `Valheim-*` or `valheim-decompiled` folder it runs `game-check --if-changed` (with `--decompiled`), so the session starts knowing the game version and anything an update broke. It takes under a second when nothing changed. In `~/.claude/settings.json`:
+
+  ```json
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [{ "type": "command", "command": "<this repo>/tools/update-watch/session-start.sh --plugins <profile>/BepInEx/plugins", "timeout": 600 }]
+      }
+    ]
+  }
+  ```
 
 ## How it works
 

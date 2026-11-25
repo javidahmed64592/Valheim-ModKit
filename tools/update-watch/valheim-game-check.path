@@ -1,0 +1,8 @@
+[Unit]
+Description=Watch Valheim's code for game updates
+
+[Path]
+PathChanged=@GAME_DIR@/valheim_Data/Managed/assembly_valheim.dll
+
+[Install]
+WantedBy=default.target

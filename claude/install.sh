@@ -36,3 +36,8 @@ else:
     os.replace(tmp, path)
     print("added pre-push hook to", path)
 PY
+
+# The new-mod skill's `dotnet new valheim-mod` template, installed from the folder.
+if command -v dotnet >/dev/null; then
+    dotnet new install "$here/../mod-template" --force >/dev/null && echo "installed the valheim-mod template"
+fi

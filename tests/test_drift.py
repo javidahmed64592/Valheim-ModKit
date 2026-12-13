@@ -173,6 +173,8 @@ def test_cli_drift(
     assert cli.main(["drift", "--mods-dir", str(mods), "--json"]) == 0
     assert '"problems": []' in capsys.readouterr().out
     assert cli.main(["drift", "--mods-dir", str(tmp_path / "empty")]) == 2
+    assert cli.main(["drift", "--mods-dir", str(mods), "Missing"]) == 2
+    assert "named Missing" in capsys.readouterr().err
 
 
 def test_real_template_rules() -> None:

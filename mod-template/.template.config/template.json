@@ -1,0 +1,55 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Aestelwen",
+  "classifications": ["Valheim", "BepInEx", "Jotunn", "Mod"],
+  "identity": "Aestelwen.Valheim.Mod",
+  "name": "Valheim mod (BepInEx + Jotunn)",
+  "shortName": "valheim-mod",
+  "description": "A Valheim mod repository: Plugin, SafePatcher, translations, CI and packaging, ready to build and publish.",
+  "sourceName": "ModTemplate",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "symbols": {
+    "description": {
+      "type": "parameter",
+      "datatype": "text",
+      "isRequired": true,
+      "replaces": "TemplateDescription",
+      "description": "One-line summary for the README, manifest.json and csproj (Thunderstore allows 250 characters)."
+    },
+    "keys": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Include KeyBinding (key + modifier config dropdowns) and the patch that keeps combos from also triggering debug keys."
+    },
+    "displayName": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "spaceWords",
+      "replaces": "Mod Template",
+      "description": "The plugin's display name: the mod's name with spaces between words."
+    }
+  },
+  "forms": {
+    "spaceWords": {
+      "identifier": "replace",
+      "pattern": "(?<=[a-z0-9])(?=[A-Z])",
+      "replacement": " "
+    }
+  },
+  "sources": [
+    {
+      "modifiers": [
+        { "exclude": ["drift.toml"] },
+        {
+          "condition": "(!keys)",
+          "exclude": ["Core/KeyBinding.cs", "Patches/PlayerUpdateDebugKeysPatch.cs"]
+        }
+      ]
+    }
+  ]
+}

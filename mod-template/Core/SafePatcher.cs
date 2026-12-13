@@ -369,8 +369,8 @@ internal static class SafePatcher
 
     private static IEnumerable<MethodInfo> OurPatches(MethodBase original)
     {
-        HarmonyLib.Patches info = Harmony.GetPatchInfo(original);
-        return info == null
+        // Not naming the type: `Patches` would clash with the mod's own Patches namespace.
+        return Harmony.GetPatchInfo(original) is not { } info
             ? []
             : info.Prefixes.Concat(info.Postfixes).Concat(info.Transpilers).Concat(info.Finalizers)
                 .Where(patch => patch.owner == _harmony.Id)

@@ -10,6 +10,7 @@ They work across every `Valheim-*` repo.
 | `ci-local` | Runs CI's checks locally: quick on the working tree, or `--full` on a clean worktree with CI's settings. |
 | `release` | Bumps a mod's version everywhere CI checks it, and tags merged v1+ releases. |
 | `pr-testing` | How to write a pull request's in-game Testing steps. |
+| `new-mod` | Creates a new mod repository from `mod-template/`, checks it end to end, and sets up GitHub once agreed. |
 
 The `pre-push-check.py` hook runs `ci-local`'s quick checks before Claude pushes a mod repo, and blocks the push if one fails. It checks the working tree, so an uncommitted file that fails the checks also blocks the push.
 
@@ -19,7 +20,7 @@ The `pre-push-check.py` hook runs `ci-local`'s quick checks before Claude pushes
 claude/install.sh
 ```
 
-It links each skill into `~/.claude/skills/` and adds the hook to `~/.claude/settings.json`. It's safe to run again.
+It links each skill into `~/.claude/skills/`, adds the hook to `~/.claude/settings.json` and installs the `valheim-mod` template. It's safe to run again.
 Edits here take effect straight away through the links.
 
 Paths default to this machine's layout and can be overridden with `VALHEIM_GITHUB_DIR`, `R2MODMAN_PROFILES_DIR` and `VALHEIM_SERVER_DIR` (see `lib.sh`).

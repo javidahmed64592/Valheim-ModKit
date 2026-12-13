@@ -29,6 +29,7 @@ It reads the game files in place and never copies game assets into the repo: eve
   - [index](#index)
   - [game-check](#game-check)
   - [drift](#drift)
+- [Mod template](#mod-template)
 - [How it works](#how-it-works)
 - [Development](#development)
 - [Claude Code skills](#claude-code-skills)
@@ -227,6 +228,25 @@ Before comparing, each repository's own names (its root namespace and assembly n
 It exits with 1 if anything differs that isn't listed there, and `--json` prints the result as JSON.
 
 To change a shared file, change it in `mod-template/` first; `drift` then lists every repository that still needs the change.
+`mod-template/` is also the template for new mods: see [Mod template](#mod-template).
+
+## Mod template
+
+[`mod-template/`](mod-template/) is also a `dotnet new` template that creates a complete mod repository: `Plugin.cs` with the SafePatcher wiring, translations, `manifest.json`, a README with the usual sections, `CHANGELOG.md`, CI and packaging.
+A new mod builds, passes CI and loads on the server before any code is written.
+
+```sh
+dotnet new install ./mod-template        # once; claude/install.sh does it too
+dotnet new valheim-mod -n BetterFishing -o Valheim-BetterFishing --description "Fishing that's less fiddly." [--keys]
+```
+
+The name replaces `ModTemplate` everywhere. Its lower-case form makes the GUID (`javidahmed64592.betterfishing`) and the translation token prefix, and its spaced form makes the display name (`Better Fishing`).
+`--description` fills in the README, manifest and csproj, so all three start the same.
+`--keys` adds `Core/KeyBinding.cs` and the patch that keeps hotkey combos from also triggering debug keys.
+
+After changing anything in `mod-template/`, run `tools/template-check/check.sh`.
+It creates a mod with and without `--keys` in a temporary folder, then runs the full local CI (a clean build as GitHub Actions does it, format, package, version and audit), a build against the installed game, and `drift` on each.
+It runs locally because it needs the .NET SDK and the game.
 
 ## How it works
 

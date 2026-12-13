@@ -30,6 +30,7 @@ It reads the game files in place and never copies game assets into the repo: eve
   - [game-check](#game-check)
 - [How it works](#how-it-works)
 - [Development](#development)
+- [Claude Code skills](#claude-code-skills)
 - [License](#license)
 
 ## Setup
@@ -232,6 +233,10 @@ uv run bandit -r valheim_assettools/
 ```
 
 The tests use small stand-ins for UnityPy objects (`tests/fakes.py`), so they run without the game installed.
+
+## Claude Code skills
+
+[`claude/`](claude/README.md) holds Claude Code skills and a pre-push hook for the mod repos: deploying to the Dev profile, server checks, local CI and releases.
 
 ## License
 

@@ -1,0 +1,25 @@
+# Claude Code skills for the Valheim mods
+
+Skills and a hook that turn the mod repos' routine steps into scripts, so Claude Code runs them the same way every time.
+They work across every `Valheim-*` repo.
+
+| Skill | What it does |
+|---|---|
+| `deploy-dev` | Copies built mod DLLs into the r2modman Dev (or Minimal) profile, safely while the game runs. |
+| `server-check` | Runs the dedicated server with the Dev profile's mods. It reports their versions, warnings and switched-off features, and can turn features off for one run. |
+| `ci-local` | Runs CI's checks locally: quick on the working tree, or `--full` on a clean worktree with CI's settings. |
+| `release` | Bumps a mod's version everywhere CI checks it, and tags merged v1+ releases. |
+| `pr-testing` | How to write a pull request's in-game Testing steps. |
+
+The `pre-push-check.py` hook runs `ci-local`'s quick checks before Claude pushes a mod repo, and blocks the push if one fails. It checks the working tree, so an uncommitted file that fails the checks also blocks the push.
+
+## Install
+
+```sh
+claude/install.sh
+```
+
+It links each skill into `~/.claude/skills/` and adds the hook to `~/.claude/settings.json`. It's safe to run again.
+Edits here take effect straight away through the links.
+
+Paths default to this machine's layout and can be overridden with `VALHEIM_GITHUB_DIR`, `R2MODMAN_PROFILES_DIR` and `VALHEIM_SERVER_DIR` (see `lib.sh`).

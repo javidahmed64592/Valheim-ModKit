@@ -1,0 +1,50 @@
+# Which files `valheim-assets drift` compares across the mod repositories, and which differences are intended.
+# The copies in this folder are the canonical ones, with the mod's name written as ModTemplate.
+
+# Every mod repository has these.
+required = [
+    ".editorconfig",
+    ".gitattributes",
+    ".gitignore",
+    "LICENSE",
+    "Directory.Build.props",
+    ".github/scripts/check-version.sh",
+    ".github/scripts/package.sh",
+    ".github/workflows/ci.yml",
+    ".github/workflows/package.yml",
+]
+
+# A mod may not use these (HalfBeam has no SafePatcher; mods without player text have no translations), but
+# when it has one, it matches.
+optional = [
+    "Core/SafePatcher.cs",
+    "Core/FeatureAttribute.cs",
+    "Core/Translations.cs",
+    "Core/KeyBinding.cs",
+    "Patches/PlayerUpdateDebugKeysPatch.cs",
+]
+
+[[allowed]]
+repo = "BenchLink"
+file = ".github/workflows/ci.yml"
+reason = "also runs its unit tests"
+
+[[allowed]]
+repo = "TarExtractor"
+file = ".editorconfig"
+reason = "namespace TarExtractorMod, so it doesn't clash with the TarExtractor class"
+
+[[allowed]]
+repo = "BetterCamera"
+file = "Core/SafePatcher.cs"
+reason = "older copy, updated in its v1 PR"
+
+[[allowed]]
+repo = "DvergrHeadlamp"
+file = "Core/SafePatcher.cs"
+reason = "older copy, updated in its v1 PR"
+
+[[allowed]]
+repo = "DvergrWorkers"
+file = "Core/SafePatcher.cs"
+reason = "older copy, updated in its v1 PR"

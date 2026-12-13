@@ -28,6 +28,7 @@ It reads the game files in place and never copies game assets into the repo: eve
   - [dump](#dump)
   - [index](#index)
   - [game-check](#game-check)
+  - [drift](#drift)
 - [How it works](#how-it-works)
 - [Development](#development)
 - [Claude Code skills](#claude-code-skills)
@@ -208,6 +209,24 @@ The metadata is read by a small C# helper, `tools/ModCheck` (Mono.Cecil), built 
     ]
   }
   ```
+
+### drift
+
+Every mod repository carries copies of the same files: `Core/SafePatcher.cs`, the CI workflows and scripts, `Directory.Build.props`, `.editorconfig` and a few more.
+A fix made in one copy has to reach the others.
+`drift` compares each repository's copies with the canonical ones in [`mod-template/`](mod-template/), where the mod's name is written as `ModTemplate`, and lists the repositories whose copies differ or are missing.
+
+```sh
+uv run valheim-assets drift                      # every Valheim-* repo next to this one (or --mods-dir, $VALHEIM_MODS_DIR)
+uv run valheim-assets drift PaintBrush --diff    # one repo, with unified diffs
+uv run valheim-assets drift --allowed            # also list the intended differences and why
+```
+
+Before comparing, each repository's own names (its root namespace and assembly name) are replaced with `ModTemplate`. The `using` lines at the top of a C# file are also sorted, because the formatter orders them by name and the mod's own namespace sorts to a different place in each repository.
+[`mod-template/drift.toml`](mod-template/drift.toml) lists the files every repository must have, the ones it may leave out (a mod with no player text has no `Translations.cs`), and the intended differences with their reasons.
+It exits with 1 if anything differs that isn't listed there, and `--json` prints the result as JSON.
+
+To change a shared file, change it in `mod-template/` first; `drift` then lists every repository that still needs the change.
 
 ## How it works
 

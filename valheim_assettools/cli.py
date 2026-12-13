@@ -24,6 +24,7 @@ from valheim_assettools.analysis import (
 )
 from valheim_assettools.bundle_index import load_cab_index
 from valheim_assettools.cut import KeepSpan
+from valheim_assettools.drift import check_drift, drift_json, format_drift
 from valheim_assettools.environment import Game
 from valheim_assettools.export import export_obj, safe_name
 from valheim_assettools.gamecheck import (
@@ -288,6 +289,37 @@ def cmd_game_check(paths: GamePaths, args: argparse.Namespace) -> int:
     return 1 if report.problems else 0
 
 
+def cmd_drift(_paths: GamePaths, args: argparse.Namespace) -> int:
+    """Compare the files every mod repository shares with the canonical copies in mod-template/."""
+    mods_dir = args.mods_dir or Path(os.environ.get(MODS_DIR_ENV) or Path.cwd().parent)
+    report = check_drift(mods_dir, only=args.mods)
+    if not report.repos:
+        print(f"error: no Valheim-* mod repositories in {mods_dir}", file=sys.stderr)
+        return 2
+    if args.json:
+        _print_json(drift_json(report))
+    else:
+        print(format_drift(report, show_diff=args.diff, show_allowed=args.allowed))
+    return 1 if report.problems else 0
+
+
+def _add_drift(commands: Subparsers) -> None:
+    drift = commands.add_parser(
+        "drift",
+        help="Find shared files (SafePatcher, CI, build props, ...) that differ from mod-template/ in any mod repo.",
+    )
+    drift.add_argument("mods", nargs="*", help="Only these mods, e.g. PaintBrush BetterHoe (default: all).")
+    drift.add_argument(
+        "--mods-dir",
+        type=Path,
+        help=f"Folder holding the Valheim-* mod repositories (default: ${MODS_DIR_ENV}, or this folder's parent).",
+    )
+    drift.add_argument("--diff", action="store_true", help="Show each difference as a unified diff.")
+    drift.add_argument("--allowed", action="store_true", help="Also list the intended differences, with reasons.")
+    drift.add_argument("--json", action="store_true", help="Print the result as JSON.")
+    drift.set_defaults(handler=cmd_drift, needs_game=False)
+
+
 def _add_game_check(commands: Subparsers) -> None:
     check = commands.add_parser(
         "game-check",
@@ -444,6 +476,7 @@ def build_parser() -> argparse.ArgumentParser:
         _add_cut,
         _add_dump,
         _add_game_check,
+        _add_drift,
     ):
         add(commands)
     index = commands.add_parser("index", help="Rebuild the cached index of which bundle holds which file.")

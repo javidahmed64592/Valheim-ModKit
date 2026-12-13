@@ -294,7 +294,8 @@ def cmd_drift(_paths: GamePaths, args: argparse.Namespace) -> int:
     mods_dir = args.mods_dir or Path(os.environ.get(MODS_DIR_ENV) or Path.cwd().parent)
     report = check_drift(mods_dir, only=args.mods)
     if not report.repos:
-        print(f"error: no Valheim-* mod repositories in {mods_dir}", file=sys.stderr)
+        named = f" named {', '.join(args.mods)}" if args.mods else ""
+        print(f"error: no Valheim-* mod repositories{named} in {mods_dir}", file=sys.stderr)
         return 2
     if args.json:
         _print_json(drift_json(report))

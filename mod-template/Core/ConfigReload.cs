@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -5,6 +6,8 @@ using System.IO;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
+
+using Jotunn;
 
 using UnityEngine;
 
@@ -19,7 +22,8 @@ namespace ModTemplate.Core;
 /// <para>
 /// Each setting whose value changed raises its <c>SettingChanged</c> event, as when it is changed in game. On a
 /// server, Jotunn sends the changed admin-only settings to every player. On a client connected to a server, the
-/// admin-only settings keep the server's values (Jotunn stops the reload from changing them).
+/// admin-only settings keep the server's values (Jotunn stops the reload from changing them), and the log says so
+/// for each one edited in the file.
 /// </para>
 /// <para>This file is the same in every mod apart from its namespace.</para>
 /// </summary>
@@ -29,6 +33,9 @@ internal static class ConfigReload
     private const float Delay = 0.5f;
 
     private static readonly HashSet<ConfigEntryBase> RestartOnly = [];
+
+    /// <summary>Each setting's text in the file when it was last read, to tell which ones were edited.</summary>
+    private static Dictionary<ConfigDefinition, string> _fileValues = [];
 
     private static BaseUnityPlugin _plugin;
     private static ManualLogSource _log;
@@ -53,6 +60,7 @@ internal static class ConfigReload
         // Editors that save to a temporary file and rename it over the config.
         _watcher.Renamed += OnFileEvent;
         _watcher.EnableRaisingEvents = true;
+        _fileValues = TryReadFileValues(path) ?? [];
 
         // SafePatcher's list of features to turn off is only read when the mod patches the game.
         if (plugin.Config.TryGetEntry("Debug", "DisabledFeatures", out ConfigEntry<string> disabledFeatures))
@@ -101,6 +109,13 @@ internal static class ConfigReload
     private static void Reload()
     {
         ConfigFile config = _plugin.Config;
+        Dictionary<ConfigDefinition, string> fileValues = TryReadFileValues(config.ConfigFilePath);
+        if (fileValues == null)
+        {
+            // Still being written: the write that finishes it raises another event.
+            return;
+        }
+
         List<ConfigEntryBase> changed = [];
         void OnChanged(object sender, SettingChangedEventArgs e)
         {
@@ -117,7 +132,6 @@ internal static class ConfigReload
         }
         catch (IOException e)
         {
-            // Still being written: the write that finishes it raises another event.
             _log.LogDebug("Couldn't read the config file yet: " + e.Message);
             return;
         }
@@ -127,18 +141,33 @@ internal static class ConfigReload
             config.SaveOnConfigSet = saveOnSet;
         }
 
-        if (changed.Count == 0)
-        {
-            return;
-        }
-
         List<string> live = [];
         List<string> restart = [];
         foreach (ConfigEntryBase entry in changed)
         {
-            string name = entry.Definition.Section + "." + entry.Definition.Key;
-            (RestartOnly.Contains(entry) ? restart : live).Add(name);
+            (RestartOnly.Contains(entry) ? restart : live).Add(NameOf(entry));
         }
+
+        // On a client connected to a server, Jotunn keeps the server's values for synced settings.
+        List<string> serverKept = [];
+        if (ZNet.instance != null && !ZNet.instance.IsServer())
+        {
+            foreach (KeyValuePair<ConfigDefinition, string> setting in fileValues)
+            {
+                if (_fileValues.TryGetValue(setting.Key, out string before) && before == setting.Value)
+                {
+                    continue;
+                }
+
+                if (config.ContainsKey(setting.Key) && config[setting.Key] is { } entry && entry.IsSyncable()
+                    && !changed.Contains(entry))
+                {
+                    serverKept.Add(NameOf(entry));
+                }
+            }
+        }
+
+        _fileValues = fileValues;
 
         if (live.Count > 0)
         {
@@ -149,5 +178,59 @@ internal static class ConfigReload
         {
             _log.LogWarning("Config reloaded: " + string.Join(", ", restart) + " will change when the game restarts.");
         }
+
+        if (serverKept.Count > 0)
+        {
+            _log.LogWarning("Config reloaded: " + string.Join(", ", serverKept) + " " +
+                (serverKept.Count == 1 ? "is" : "are") +
+                " set by the server while you're connected; the file's value applies in single player.");
+        }
+    }
+
+    private static string NameOf(ConfigEntryBase entry)
+    {
+        return entry.Definition.Section + "." + entry.Definition.Key;
+    }
+
+    /// <summary>
+    /// Reads each setting's text from the file the way BepInEx does, or returns null if the file can't be read yet.
+    /// </summary>
+    private static Dictionary<ConfigDefinition, string> TryReadFileValues(string path)
+    {
+        string[] lines;
+        try
+        {
+            lines = File.ReadAllLines(path);
+        }
+        catch (IOException e)
+        {
+            _log.LogDebug("Couldn't read the config file yet: " + e.Message);
+            return null;
+        }
+
+        Dictionary<ConfigDefinition, string> values = [];
+        string section = string.Empty;
+        foreach (string raw in lines)
+        {
+            string line = raw.Trim();
+            if (line.StartsWith("#", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (line.StartsWith("[", StringComparison.Ordinal) && line.EndsWith("]", StringComparison.Ordinal))
+            {
+                section = line.Substring(1, line.Length - 2);
+                continue;
+            }
+
+            string[] parts = line.Split(['='], 2);
+            if (parts.Length == 2)
+            {
+                values[new ConfigDefinition(section, parts[0].Trim())] = parts[1].Trim();
+            }
+        }
+
+        return values;
     }
 }

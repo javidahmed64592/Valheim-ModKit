@@ -119,7 +119,11 @@ internal static class ConfigReload
         List<ConfigEntryBase> changed = [];
         void OnChanged(object sender, SettingChangedEventArgs e)
         {
-            changed.Add(e.ChangedSetting);
+            // A mod's own handler can change a setting again (to correct a bad value), which raises it twice.
+            if (!changed.Contains(e.ChangedSetting))
+            {
+                changed.Add(e.ChangedSetting);
+            }
         }
 
         // Without this, every changed setting would write the whole file back while the rest are still being read.

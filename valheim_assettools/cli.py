@@ -35,6 +35,7 @@ from valheim_assettools.gamecheck import (
     run_command,
     run_game_check,
 )
+from valheim_assettools.hashnames import HashNames
 from valheim_assettools.icon import cut_icon, piece_icon
 from valheim_assettools.localization import (
     DEFAULT_LANGUAGE,
@@ -61,6 +62,22 @@ from valheim_assettools.report import (
     survey_json,
 )
 from valheim_assettools.unity import component_fields, object_name
+from valheim_assettools.worldreport import (
+    Filters,
+    Summary,
+    build_names,
+    count_by_prefab,
+    filter_locations,
+    filter_zdos,
+    format_counts,
+    format_location,
+    format_summary,
+    format_zdo,
+    location_json,
+    summary_json,
+    zdo_json,
+)
+from valheim_assettools.worldsave import WorldSave, WorldSaveError, default_worlds_dirs, find_save, list_worlds
 
 logger = logging.getLogger(__name__)
 
@@ -270,12 +287,125 @@ def cmd_index(game: Game, args: argparse.Namespace) -> int:
 
 
 MODS_DIR_ENV = "VALHEIM_MODS_DIR"
+DECOMPILED_DIR_ENV = "VALHEIM_DECOMPILED_DIR"
 Subparsers = Any
+
+
+def _mods_dir(args: argparse.Namespace) -> Path:
+    return args.mods_dir or Path(os.environ.get(MODS_DIR_ENV) or Path.cwd().parent)
+
+
+def _print_worlds(worlds_dirs: list[Path], args: argparse.Namespace) -> int:
+    worlds = [w for w in list_worlds(worlds_dirs) if args.backups or "_backup" not in w[0]]
+    if args.json:
+        _print_json([{"name": name, "folder": str(folder), "save": number} for name, folder, number in worlds])
+    else:
+        for name, folder, number in worlds:
+            print(f"{name}  (save {number})  {folder}")
+    return 0
+
+
+def _print_locations(save: WorldSave, filters: Filters, names: HashNames, args: argparse.Namespace) -> int:
+    locations = filter_locations(save.main().locations, filters, names)
+    shown = locations[: args.limit]
+    if args.json:
+        _print_json([location_json(location, names) for location in shown])
+    else:
+        for location in shown:
+            distance = filters.distance(location.position) if filters.near else None
+            print(format_location(location, names, distance=distance))
+        _print_more(len(locations), args.limit)
+    return 0 if locations else 1
+
+
+def _print_summary(save: WorldSave, names: HashNames, args: argparse.Namespace) -> int:
+    total, chunks = save.chunks()
+    summary = Summary(save, save.main(), chunks, total, count_by_prefab(save.zdos(), names))
+    if args.json:
+        _print_json(summary_json(summary, args.limit))
+    else:
+        print(format_summary(summary, args.limit))
+    return 0
+
+
+def _print_objects(save: WorldSave, filters: Filters, names: HashNames, args: argparse.Namespace) -> int:
+    zdos = filter_zdos(save.zdos(), filters, names)
+    if args.count:
+        counts = count_by_prefab(zdos, names)
+        if args.json:
+            _print_json(dict(counts))
+        else:
+            print(format_counts(counts))
+    elif args.json:
+        _print_json([zdo_json(zdo, names) for zdo in zdos[: args.limit]])
+    else:
+        for zdo in zdos[: args.limit]:
+            distance = filters.distance(zdo.position) if filters.near else None
+            print(format_zdo(zdo, names, full=args.full, distance=distance))
+        _print_more(len(zdos), args.limit)
+    return 0 if zdos else 1
+
+
+def cmd_world(game: Game, args: argparse.Namespace) -> int:
+    """List worlds, summarise a world save, or find its objects and locations."""
+    worlds_dirs = [*(args.worlds_dir or []), *default_worlds_dirs()]
+    if args.list or not args.world:
+        return _print_worlds(worlds_dirs, args)
+    save = find_save(args.world, worlds_dirs, args.save)
+    mods_dir = _mods_dir(args)
+    decompiled = args.decompiled or Path(os.environ.get(DECOMPILED_DIR_ENV) or mods_dir / "valheim-decompiled")
+    names = build_names(game, [decompiled, *sorted(mods_dir.glob("Valheim-*"))])
+    filters = Filters(args.prefab, args.key, tuple(args.near) if args.near else None, args.radius)
+    if args.locations:
+        return _print_locations(save, filters, names, args)
+    if not filters.active and not args.count:
+        return _print_summary(save, names, args)
+    return _print_objects(save, filters, names, args)
+
+
+def _print_more(found: int, limit: int) -> None:
+    if found > limit:
+        print(f"... {found - limit:,} more (raise --limit, or narrow the search)", file=sys.stderr)
+
+
+def _add_world(commands: Subparsers) -> None:
+    world = commands.add_parser(
+        "world", help="Read a world save: summary, saved objects (ZDOs) with their data, and locations."
+    )
+    world.add_argument("world", nargs="?", help="World name (e.g. 'Dev world') or save folder; omit to list worlds.")
+    world.add_argument("--list", action="store_true", help="List the worlds with a complete save.")
+    world.add_argument("--backups", action="store_true", help="Also list the backup folders.")
+    world.add_argument("--save", type=int, help="Read this save number instead of the latest.")
+    world.add_argument(
+        "--worlds-dir", type=Path, action="append", help="Also look for worlds here (searched first). Repeatable."
+    )
+    world.add_argument("--prefab", metavar="REGEX", help="Only objects whose prefab name matches (case-insensitive).")
+    world.add_argument("--key", metavar="REGEX", help="Only objects with a data key whose name matches.")
+    world.add_argument(
+        "--near", type=float, nargs=2, metavar=("X", "Z"), help="Only objects near this point, nearest first."
+    )
+    world.add_argument("--radius", type=float, default=32.0, help="Distance for --near in metres (default 32).")
+    world.add_argument("--locations", action="store_true", help="List location instances instead of objects.")
+    world.add_argument("--count", action="store_true", help="Count the matching objects per prefab.")
+    world.add_argument("--limit", type=int, default=20, help="Most objects, locations or summary rows (default 20).")
+    world.add_argument("--full", action="store_true", help="Show long text values in full.")
+    world.add_argument("--json", action="store_true", help="Print JSON.")
+    world.add_argument(
+        "--mods-dir",
+        type=Path,
+        help=f"Folder of the Valheim-* repos, scanned for names (default: ${MODS_DIR_ENV} or the parent folder).",
+    )
+    world.add_argument(
+        "--decompiled",
+        type=Path,
+        help=f"Decompiled game code, scanned for names (default: ${DECOMPILED_DIR_ENV} or valheim-decompiled).",
+    )
+    world.set_defaults(handler=cmd_world)
 
 
 def cmd_game_check(paths: GamePaths, args: argparse.Namespace) -> int:
     """Check every mod against the installed game: builds, built DLLs and Harmony patch targets."""
-    mods_dir = args.mods_dir or Path(os.environ.get(MODS_DIR_ENV) or Path.cwd().parent)
+    mods_dir = _mods_dir(args)
     options = Options(
         game_dir=paths.game_dir,
         mods_dir=mods_dir,
@@ -302,7 +432,7 @@ def cmd_game_check(paths: GamePaths, args: argparse.Namespace) -> int:
 
 def cmd_drift(_paths: GamePaths, args: argparse.Namespace) -> int:
     """Compare the files every mod repository shares with the canonical copies in mod-template/."""
-    mods_dir = args.mods_dir or Path(os.environ.get(MODS_DIR_ENV) or Path.cwd().parent)
+    mods_dir = _mods_dir(args)
     report = check_drift(mods_dir, only=args.mods)
     if not report.repos:
         named = f" named {', '.join(args.mods)}" if args.mods else ""
@@ -537,6 +667,7 @@ def build_parser() -> argparse.ArgumentParser:
         _add_game_check,
         _add_drift,
         _add_loc,
+        _add_world,
     ):
         add(commands)
     index = commands.add_parser("index", help="Rebuild the cached index of which bundle holds which file.")
@@ -568,7 +699,7 @@ def main(argv: Sequence[str] | None = None, *, game_factory: Callable[[GamePaths
             return args.handler(paths, args)
         game = game_factory(paths)
         return args.handler(game, args)
-    except (GameNotFoundError, AssetNotFoundError, LocalizationError) as error:
+    except (GameNotFoundError, AssetNotFoundError, LocalizationError, WorldSaveError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
     except BrokenPipeError:

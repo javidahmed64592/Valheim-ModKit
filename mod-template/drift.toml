@@ -20,6 +20,7 @@ optional = [
     "Core/SafePatcher.cs",
     "Core/FeatureAttribute.cs",
     "Core/Translations.cs",
+    "Core/ConfigReload.cs",
     "Core/KeyBinding.cs",
     "Patches/PlayerUpdateDebugKeysPatch.cs",
 ]

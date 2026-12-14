@@ -36,6 +36,17 @@ from valheim_assettools.gamecheck import (
     run_game_check,
 )
 from valheim_assettools.icon import cut_icon, piece_icon
+from valheim_assettools.localization import (
+    DEFAULT_LANGUAGE,
+    LocalizationError,
+    all_languages,
+    build_table,
+    entry_json,
+    format_entry,
+    load_files,
+    normalise_key,
+    search,
+)
 from valheim_assettools.manifest import AssetNotFoundError
 from valheim_assettools.paths import DEFAULT_OUTPUT_DIR, GameNotFoundError, GamePaths, cache_dir
 from valheim_assettools.prefab import Prefab, read_prefab
@@ -321,6 +332,53 @@ def _add_drift(commands: Subparsers) -> None:
     drift.set_defaults(handler=cmd_drift, needs_game=False)
 
 
+def cmd_loc(paths: GamePaths, args: argparse.Namespace) -> int:
+    """Look up what `$tokens` show in the game, or search the tokens by key or text."""
+    if not (args.tokens or args.key or args.text or args.languages):
+        print("error: give tokens to look up, --key or --text to search, or --languages", file=sys.stderr)
+        return 2
+    files = load_files(paths)
+    if args.languages:
+        languages = all_languages(files)
+        if args.json:
+            _print_json(languages)
+        else:
+            print("\n".join(languages))
+        return 0
+    table = build_table(files, args.language)
+    entries = []
+    missing = []
+    for token in args.tokens:
+        entry = table.get(normalise_key(token))
+        if entry is None:
+            missing.append(token)
+        else:
+            entries.append(entry)
+    if args.key or args.text:
+        entries += search(table, key=args.key, text=args.text)[: args.limit]
+    if args.json:
+        _print_json([entry_json(entry, source=args.source) for entry in entries])
+    else:
+        for entry in entries:
+            print(format_entry(entry, source=args.source))
+    for token in missing:
+        print(f"not found: {token}", file=sys.stderr)
+    return 1 if missing or not entries else 0
+
+
+def _add_loc(commands: Subparsers) -> None:
+    loc = commands.add_parser("loc", help="Show what $tokens say in the game, or find tokens by key or text.")
+    loc.add_argument("tokens", nargs="*", help="Tokens to look up, with or without the $, e.g. $piece_workbench.")
+    loc.add_argument("--key", metavar="REGEX", help="List tokens whose key matches (case-insensitive).")
+    loc.add_argument("--text", metavar="REGEX", help="List tokens whose text matches (case-insensitive).")
+    loc.add_argument("--language", default=DEFAULT_LANGUAGE, help=f"Language to show (default {DEFAULT_LANGUAGE}).")
+    loc.add_argument("--languages", action="store_true", help="List the languages the game has.")
+    loc.add_argument("--source", action="store_true", help="Show which localisation file set each text.")
+    loc.add_argument("--limit", type=int, default=50, help="Most search results to show (default 50).")
+    loc.add_argument("--json", action="store_true", help="Print JSON.")
+    loc.set_defaults(handler=cmd_loc, needs_game=False)
+
+
 def _add_game_check(commands: Subparsers) -> None:
     check = commands.add_parser(
         "game-check",
@@ -478,6 +536,7 @@ def build_parser() -> argparse.ArgumentParser:
         _add_dump,
         _add_game_check,
         _add_drift,
+        _add_loc,
     ):
         add(commands)
     index = commands.add_parser("index", help="Rebuild the cached index of which bundle holds which file.")
@@ -509,7 +568,7 @@ def main(argv: Sequence[str] | None = None, *, game_factory: Callable[[GamePaths
             return args.handler(paths, args)
         game = game_factory(paths)
         return args.handler(game, args)
-    except (GameNotFoundError, AssetNotFoundError) as error:
+    except (GameNotFoundError, AssetNotFoundError, LocalizationError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
     except BrokenPipeError:

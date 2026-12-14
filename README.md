@@ -27,6 +27,7 @@ It reads the game files in place and never copies game assets into the repo: eve
   - [survey](#survey)
   - [dump](#dump)
   - [loc](#loc)
+  - [world](#world)
   - [index](#index)
   - [game-check](#game-check)
   - [drift](#drift)
@@ -179,6 +180,33 @@ uv run valheim-assets loc --languages
 
 It exits with 1 if a token isn't found or a search finds nothing.
 
+### world
+
+Read a world save: a summary, the saved objects (ZDOs) with their data, and the location instances.
+It finds worlds by name in `worlds_local` and in Steam Cloud's folder, taking the newest if both have one; you can also pass a save folder.
+It reads the latest complete save (the one with a `_main.<N>.ok` file) unless `--save` names another.
+
+```sh
+uv run valheim-assets world                                         # list the worlds (--backups for backups too)
+uv run valheim-assets world "Dev world"                             # day, object count, global keys, most common objects
+uv run valheim-assets world Dedicated --prefab portal               # every portal with its data (tag, owner, mod keys)
+uv run valheim-assets world "Dev world" --key bondedcompanion       # objects carrying a mod's ZDO keys
+uv run valheim-assets world "Dev world" --near 120 -340 --radius 10 # what's saved around a spot, nearest first
+uv run valheim-assets world "Dev world" --prefab '^piece_' --count  # how many of each piece
+uv run valheim-assets world "Dev world" --locations --prefab vendor # location instances and whether they're placed
+```
+
+`--json` prints JSON (byte arrays as base64), `--limit` sets how many rows (default 20) and `--full` shows long text in full.
+The command exits with 1 when a search finds nothing.
+
+The game saves prefab names and data keys as hashes. To show names, `world` hashes every name it can find:
+- the prefab names in the manifest;
+- the location names in `_GameMain` and the LocationList prefabs (cached per game version);
+- every string literal in the decompiled game code (`$VALHEIM_DECOMPILED_DIR`, or `valheim-decompiled` next to the mods);
+- every string literal and translation key in the `Valheim-*` mod repositories (`$VALHEIM_MODS_DIR`).
+A hash with no known name shows as `#<hash>`. Keys built at runtime show this way, such as `_ZoneCtrl`'s spawn timers.
+Old single-file worlds (`<name>.db`) aren't read: load them in the game once to convert them.
+
 ### index
 
 Rebuild the cached index of which bundle holds which file. This normally happens automatically the first time the tools run after a game update.
@@ -276,6 +304,9 @@ It runs locally because it needs the .NET SDK and the game.
 - **Localisation:** the game's translations are CSV TextAssets in `valheim_Data/resources.assets`.
   A `LocalizationSettings` object there lists them in load order (`localization`, `localization_extra`, ... the console files last).
   The game loads every one of them, and a later key replaces an earlier one, so `loc` does the same; it parses them with the same rules as `Localization.LoadCSV`.
+- **World saves:** since world version 40 a save is a folder: `<x>_<y>__<size>_<version>.chunk` files hold the ZDOs (every saved object) of one area each.
+  `_main.<N>.chunks` lists the chunk files of save N, and `_main.<N>.db2` holds the net time and the zone system (global keys, locations).
+  `_main.<N>.ok` is written last. The reader follows `ZNet.LoadWorld`, `ZDOMan.LoadChunks` and `ZDO.Load`.
 - **Geometry:** meshes are decoded with UnityPy and placed in prefab-root space.
   The root's own transform is ignored, so positions match `localPosition` of the root's children in mod code. Coordinates are Unity's (left-handed); OBJ export mirrors X for Blender.
 

@@ -49,6 +49,11 @@ class GamePaths:
         """The file holding the tag and layer names."""
         return self.data_dir / "globalgamemanagers"
 
+    @property
+    def resources_assets(self) -> Path:
+        """The file holding the localisation CSVs and their load order."""
+        return self.data_dir / "resources.assets"
+
     def bundle(self, name: str) -> Path:
         """Return the path of a bundle by its hash name."""
         return self.bundles_dir / name

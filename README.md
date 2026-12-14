@@ -26,6 +26,7 @@ It reads the game files in place and never copies game assets into the repo: eve
   - [export](#export)
   - [survey](#survey)
   - [dump](#dump)
+  - [loc](#loc)
   - [index](#index)
   - [game-check](#game-check)
   - [drift](#drift)
@@ -163,6 +164,21 @@ uv run valheim-assets dump ItemDrop --match Wood --fields m_itemData > out/wood.
 uv run valheim-assets dump Recipe --no-resolve > out/recipes.json
 ```
 
+### loc
+
+Show what `$tokens` say in the game, or find the token for some text, in any of the game's languages.
+The `$` is optional. Searches are case-insensitive regular expressions and show 50 results unless `--limit` says otherwise.
+
+```sh
+uv run valheim-assets loc '$piece_workbench' item_wood       # $piece_workbench = Workbench ...
+uv run valheim-assets loc --text '^workbench$'               # which token says "Workbench"?
+uv run valheim-assets loc --key '^se_rested' --source        # also show which CSV set each text
+uv run valheim-assets loc piece_workbench --language German  # $piece_workbench = Werkbank
+uv run valheim-assets loc --languages
+```
+
+It exits with 1 if a token isn't found or a search finds nothing.
+
 ### index
 
 Rebuild the cached index of which bundle holds which file. This normally happens automatically the first time the tools run after a game update.
@@ -257,6 +273,9 @@ It runs locally because it needs the .NET SDK and the game.
   The map is cached in `~/.cache/valheim-asset-tools/` and rebuilt when the game's `SoftRef/hash` changes.
   Referenced bundles are then loaded only when something points into them.
 - **Names:** script classes, tags (e.g. `snappoint`, `leaky`) and layers (e.g. `piece`) are resolved to names. Tag and layer names come from the TagManager in `globalgamemanagers`.
+- **Localisation:** the game's translations are CSV TextAssets in `valheim_Data/resources.assets`.
+  A `LocalizationSettings` object there lists them in load order (`localization`, `localization_extra`, ... the console files last).
+  The game loads every one of them, and a later key replaces an earlier one, so `loc` does the same; it parses them with the same rules as `Localization.LoadCSV`.
 - **Geometry:** meshes are decoded with UnityPy and placed in prefab-root space.
   The root's own transform is ignored, so positions match `localPosition` of the root's children in mod code. Coordinates are Unity's (left-handed); OBJ export mirrors X for Blender.
 

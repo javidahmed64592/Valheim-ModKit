@@ -288,6 +288,12 @@ The name replaces `ModTemplate` everywhere. Its lower-case form makes the GUID (
 `--description` fills in the README, manifest and csproj, so all three start the same.
 `--keys` adds `Core/KeyBinding.cs` and the patch that keeps hotkey combos from also triggering debug keys.
 
+`Core/ConfigReload.cs` reloads the mod's config file whenever it changes on disk, so a setting edited in a text editor applies without restarting the game or the server.
+It waits until the file has been unchanged for half a second, then reloads on the main thread, and logs which settings changed (`Config reloaded: General.LinkSlack.`).
+Each changed setting raises its `SettingChanged` event, as when it is changed in game.
+On a server, Jotunn then sends the changed admin-only settings to every player; on a client connected to a server, Jotunn keeps the server's values for those.
+A mod that reads a setting only at startup marks it with `ConfigReload.NeedsRestart(entry)`, and a reload that changes it logs a warning that it applies after a restart.
+
 After changing anything in `mod-template/`, run `tools/template-check/check.sh`.
 It creates a mod with and without `--keys` in a temporary folder, then runs the full local CI (a clean build as GitHub Actions does it, format, package, version and audit), a build against the installed game, and `drift` on each.
 It runs locally because it needs the .NET SDK and the game.

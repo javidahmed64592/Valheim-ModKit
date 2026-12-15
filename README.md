@@ -268,7 +268,7 @@ uv run valheim-assets drift --allowed            # also list the intended differ
 ```
 
 Before comparing, each repository's own names (its root namespace and assembly name) are replaced with `ModTemplate`. The `using` lines at the top of a C# file are also sorted, because the formatter orders them by name and the mod's own namespace sorts to a different place in each repository.
-[`mod-template/drift.toml`](mod-template/drift.toml) lists the files every repository must have, the ones it may leave out (a mod with no player text has no `Translations.cs`), and the intended differences with their reasons.
+[`mod-template/drift.toml`](mod-template/drift.toml) lists the files every repository must have, the ones it may leave out (a mod with no player text has no `Translations.cs`), and the intended differences (or missing files) with their reasons.
 It exits with 1 if anything differs that isn't listed there, and `--json` prints the result as JSON.
 
 To change a shared file, change it in `mod-template/` first; `drift` then lists every repository that still needs the change.
@@ -297,7 +297,7 @@ A mod that reads a setting only at startup marks it with `ConfigReload.NeedsRest
 `tests/` holds the mod's unit tests (xUnit), run with `dotnet test tests`.
 They run against the built mod and the real game, Unity, BepInEx and Jotunn DLLs: from the local install, or from NuGet in CI.
 Unity's maths and colours, config entries and the game's plain classes work; anything that calls into the engine (GameObjects, `Quaternion.Euler`, `ZDO`) only works in the game, so keep the logic worth testing in methods without those.
-`TestEnvironment.NewConfig()` gives a class's `BindConfig` an empty config file, and `TranslationsTests` checks that every translation token in the code has English text.
+`TestEnvironment.NewConfig()` gives a class's `BindConfig` an empty config file, and `TranslationsTests` checks that the mod finds its embedded translation files and that every token in the code has English text.
 `Directory.Build.props` keeps the tests out of the mod's DLL and lets them see its internal classes, and CI runs them when the folder exists.
 
 After changing anything in `mod-template/`, run `tools/template-check/check.sh`.

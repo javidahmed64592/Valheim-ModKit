@@ -25,6 +25,15 @@ public class TranslationsTests
 
     private static readonly Assembly Mod = Assembly.Load("ModTemplate");
 
+    /// <summary>With the wrong prefix the mod finds no files, and every text shows as its token.</summary>
+    [Fact]
+    public void TheModLooksForTheFilesWhereTheyAre()
+    {
+        FieldInfo prefix = typeof(Core.Translations).GetField("ResourcePrefix", BindingFlags.NonPublic | BindingFlags.Static);
+
+        Assert.Equal(ResourcePrefix, prefix.GetRawConstantValue());
+    }
+
     [Fact]
     public void EveryTokenInTheCodeHasEnglishText()
     {

@@ -1,7 +1,7 @@
 # Which files `valheim-assets drift` compares across the mod repositories, and which differences are intended.
 # The copies in this folder are the canonical ones, with the mod's name written as ModTemplate.
 
-# Every mod repository has these.
+# Every mod repository has these, unless an [[allowed]] entry below says why not.
 required = [
     ".editorconfig",
     ".gitattributes",
@@ -12,6 +12,7 @@ required = [
     ".github/scripts/package.sh",
     ".github/workflows/ci.yml",
     ".github/workflows/package.yml",
+    "Core/ConfigReload.cs",
 ]
 
 # A mod may not use these (HalfBeam has no SafePatcher; mods without player text have no translations, and
@@ -20,7 +21,6 @@ optional = [
     "Core/SafePatcher.cs",
     "Core/FeatureAttribute.cs",
     "Core/Translations.cs",
-    "Core/ConfigReload.cs",
     "Core/KeyBinding.cs",
     "Patches/PlayerUpdateDebugKeysPatch.cs",
     "tests/Tests.csproj",
@@ -47,3 +47,8 @@ reason = "older copy, updated in its v1 PR"
 repo = "DvergrWorkers"
 file = "Core/SafePatcher.cs"
 reason = "older copy, updated in its v1 PR"
+
+[[allowed]]
+repo = "HalfBeam"
+file = "Core/ConfigReload.cs"
+reason = "has no settings"

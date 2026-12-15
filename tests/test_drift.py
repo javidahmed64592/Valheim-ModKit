@@ -119,6 +119,15 @@ def test_compare_repo_statuses(tmp_path: Path, template: Path) -> None:
     assert results[0].reason == "runs its tests"
 
 
+def test_allowed_to_miss_a_required_file(tmp_path: Path, template: Path) -> None:
+    """A repository may lack a required file when the rules say why."""
+    mods = tmp_path / "mods"
+    make_repo(mods, "Tests", "Tests")
+    report = check_drift(mods, template)
+    assert not report.problems
+    assert "  allowed: Tests (runs its tests)" in format_drift(report, show_allowed=True)
+
+
 def test_check_drift_and_format(tmp_path: Path, template: Path) -> None:
     """The report covers every mod repository (or the named ones) and lists only the problems by default."""
     mods = tmp_path / "mods"

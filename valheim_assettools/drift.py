@@ -40,7 +40,7 @@ class Status(StrEnum):
 
 @dataclass(frozen=True)
 class Allowed:
-    """A difference that is intended, with the reason."""
+    """A difference (or a missing required file) that is intended, with the reason."""
 
     repo: str
     file: str
@@ -61,7 +61,7 @@ class Rules:
         return self.required + self.optional
 
     def allowance(self, repo: str, file: str) -> Allowed | None:
-        """Return the allowed difference for this repository's file, if there is one."""
+        """Return the allowance for this repository's file to differ or be missing, if there is one."""
         return next((a for a in self.allowed if a.repo == repo and a.file == file), None)
 
 
@@ -134,8 +134,11 @@ def compare_repo(repo: Path, rules: Rules, template_dir: Path | None = None) -> 
     for file in rules.files:
         path = repo / file
         if not path.is_file():
-            status = Status.MISSING if file in rules.required else Status.ABSENT
-            results.append(FileResult(name, file, status))
+            allowance = rules.allowance(name, file) if file in rules.required else None
+            if allowance:
+                results.append(FileResult(name, file, Status.ALLOWED, reason=allowance.reason))
+            else:
+                results.append(FileResult(name, file, Status.MISSING if file in rules.required else Status.ABSENT))
             continue
         expected = normalise((template_dir / file).read_text(encoding="utf-8"), [])
         actual = normalise(path.read_text(encoding="utf-8"), names)

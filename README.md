@@ -268,7 +268,7 @@ uv run valheim-assets drift --allowed            # also list the intended differ
 ```
 
 Before comparing, each repository's own names (its root namespace and assembly name) are replaced with `ModTemplate`. The `using` lines at the top of a C# file are also sorted, because the formatter orders them by name and the mod's own namespace sorts to a different place in each repository.
-[`mod-template/drift.toml`](mod-template/drift.toml) lists the files every repository must have, the ones it may leave out (a mod with no player text has no `Translations.cs`), and the intended differences with their reasons.
+[`mod-template/drift.toml`](mod-template/drift.toml) lists the files every repository must have, the ones it may leave out (a mod with no player text has no `Translations.cs`), and the intended differences (or missing files) with their reasons.
 It exits with 1 if anything differs that isn't listed there, and `--json` prints the result as JSON.
 
 To change a shared file, change it in `mod-template/` first; `drift` then lists every repository that still needs the change.

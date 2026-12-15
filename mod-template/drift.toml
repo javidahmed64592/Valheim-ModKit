@@ -34,21 +34,6 @@ file = ".editorconfig"
 reason = "namespace TarExtractorMod, so it doesn't clash with the TarExtractor class"
 
 [[allowed]]
-repo = "BetterCamera"
-file = "Core/SafePatcher.cs"
-reason = "older copy, updated in its v1 PR"
-
-[[allowed]]
-repo = "DvergrHeadlamp"
-file = "Core/SafePatcher.cs"
-reason = "older copy, updated in its v1 PR"
-
-[[allowed]]
-repo = "DvergrWorkers"
-file = "Core/SafePatcher.cs"
-reason = "older copy, updated in its v1 PR"
-
-[[allowed]]
 repo = "HalfBeam"
 file = "Core/ConfigReload.cs"
 reason = "has no settings"

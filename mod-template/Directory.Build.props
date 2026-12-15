@@ -29,4 +29,25 @@
     <BepInExCoreDir>$(BepInExProfileDir)/core</BepInExCoreDir>
     <BepInExPluginsDir>$(BepInExProfileDir)/plugins</BepInExPluginsDir>
   </PropertyGroup>
+
+  <!-- The unit tests in tests/ (if the mod has any) are a project of their own: they stay out of the mod's build, and
+       see its internal classes. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' != 'Tests'">
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Tests'">
+    <InternalsVisibleTo Include="$(AssemblyName).Tests" />
+  </ItemGroup>
+
+  <!-- With nothing to publicize, as in CI, the publicizer still adds its attribute, without an assembly name. Mono
+       ignores it, but .NET then refuses the tests every internal class ("Undefined resource string ID:0x80070057"). -->
+  <Target Name="RemoveEmptyPublicizerAttribute" AfterTargets="PublicizeAssemblies">
+    <!-- Through a property, as `dotnet new` drops elements whose condition uses an item list. -->
+    <PropertyGroup>
+      <_PublicizedAssemblies>@(Publicize)</_PublicizedAssemblies>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(_PublicizedAssemblies)' == ''">
+      <AssemblyAttribute Remove="System.Runtime.CompilerServices.IgnoresAccessChecksToAttribute" />
+    </ItemGroup>
+  </Target>
 </Project>

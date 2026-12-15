@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Unit tests for the mod's own logic. They run against the built mod and the real game, Unity, BepInEx and Jotunn
+       DLLs, but without the game: maths, colours, config entries and plain game classes work, while anything that calls
+       into the engine (GameObjects, Quaternion.Euler, ZDO, Time) throws "ECall methods must be packaged into a system
+       module". Directory.Build.props keeps this folder out of the mod's build and shows the mod's internals to it. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>ModTemplate.Tests</AssemblyName>
+    <RootNamespace>ModTemplate.Tests</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <IsPackable>false</IsPackable>
+    <!-- IDE0005 (unused usings) only runs in a build that makes a documentation file. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- The mod and its NuGet packages target .NET Framework. -->
+    <AssetTargetFallback>$(AssetTargetFallback);net472</AssetTargetFallback>
+    <!-- CS1591: tests need no doc comments. NU1701, NU1702: .NET Framework packages used from .NET.
+         CA1707: test names may use underscores. -->
+    <NoWarn>$(NoWarn);CS1591;NU1701;NU1702;CA1707</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <PackageReference Include="Roslynator.Analyzers" Version="5.0.1">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../ModTemplate.csproj" SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+
+  <!-- Locally the DLLs come from the game and the mod manager's profile, and are copied next to the tests to run.
+       The game's own copies of the .NET libraries are left out, as the tests run on .NET. -->
+  <ItemGroup Condition="'$(GITHUB_ACTIONS)' != 'true'">
+    <Reference Include="$(ManagedDir)/*.dll"
+               Exclude="$(ManagedDir)/System*.dll;$(ManagedDir)/Microsoft.*.dll;$(ManagedDir)/Mono.*.dll;$(ManagedDir)/mscorlib.dll;$(ManagedDir)/netstandard.dll" />
+    <Reference Include="$(BepInExCoreDir)/0Harmony.dll;$(BepInExCoreDir)/BepInEx.dll" />
+    <Reference Include="$(BepInExCoreDir)/Mono.Cecil*.dll;$(BepInExCoreDir)/MonoMod*.dll" />
+    <Reference Include="$(BepInExPluginsDir)/ValheimModding-Jotunn/Jotunn.dll" />
+  </ItemGroup>
+
+  <!-- In CI the mod's NuGet packages bring them in, apart from Jotunn's, whose DLL NuGet doesn't offer to a .NET
+       project. The mod's build has copied it next to the mod. -->
+  <Target Name="ReferenceJotunn" Condition="'$(GITHUB_ACTIONS)' == 'true'"
+          AfterTargets="ResolveProjectReferences" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Include="$(MSBuildProjectDirectory)/../bin/$(Configuration)/Jotunn.dll" />
+    </ItemGroup>
+  </Target>
+
+</Project>

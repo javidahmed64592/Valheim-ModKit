@@ -2,7 +2,7 @@
 # Runs a Valheim mod repo's CI checks locally.
 # Usage: ci-local.sh [--full] [<mod>]   (<mod> defaults to the current folder)
 #   quick (default): on the working tree, as it is: format check, Release build, collection-constructor
-#                    grep (CI's newer SDK flags IDE0028 on these), version check.
+#                    grep (CI's newer SDK flags IDE0028 on these), unit tests if it has any, version check.
 #   --full:          every step of ci.yml and package.yml on a clean worktree of HEAD with GITHUB_ACTIONS=true,
 #                    which builds against the NuGet game DLLs with warnings as errors, as CI does.
 set -uo pipefail
@@ -50,6 +50,14 @@ vulnerable() {
     echo "$out"
     ! grep -q "has the following vulnerable packages" <<<"$out"
 }
+has_tests() { [[ -f tests/Tests.csproj ]]; }
+format_tests() { dotnet format tests --verify-no-changes; }
+run_tests() {
+    # As in build_clean: CI treats warnings as errors.
+    local out
+    out="$(dotnet test tests -nologo 2>&1)" || { echo "$out"; return 1; }
+    ! grep -E "warning [A-Z]+[0-9]+" <<<"$out"
+}
 
 if $full; then
     work="$(mktemp -d)"
@@ -62,6 +70,10 @@ if $full; then
     step "format" dotnet format --verify-no-changes --no-restore
     step "build" dotnet build --no-restore -c Release
     step "collections" collections
+    if has_tests; then
+        step "format tests" format_tests
+        step "unit tests" run_tests
+    fi
     step "package" bash .github/scripts/package.sh
     step "version" bash .github/scripts/check-version.sh
     step "vulnerable packages" vulnerable
@@ -71,6 +83,10 @@ else
     step "format" dotnet format --verify-no-changes --no-restore
     step "build (no warnings)" build_clean
     step "collections" collections
+    if has_tests; then
+        step "format tests" format_tests
+        step "unit tests" run_tests
+    fi
     step "version" bash .github/scripts/check-version.sh
 fi
 

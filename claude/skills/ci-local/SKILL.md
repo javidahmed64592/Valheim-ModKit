@@ -21,6 +21,9 @@ A pre-push hook runs the quick checks before any `git push` I make in a mod repo
 
 **Unit test failures that aren't the mod's fault:**
 - `ECall methods must be packaged into a system module`: the test reached the engine (GameObjects, `Quaternion.Euler`, `ZDO`), which only works in the game. Test a method that doesn't.
+- `new Attack()` fails the same way, because its field initializers create an `AnimationCurve`. Use `RuntimeHelpers.GetUninitializedObject(typeof(Attack))` and set the fields the test needs.
+- Anything that logs through `UnityEngine.Debug` throws, so a test of a path that logs an error fails on the log call.
+- `AccessTools` fails in its type initializer on .NET 10. Use plain reflection.
 - Every test that touches the mod fails with `Undefined resource string ID:0x80070057`: the mod's DLL has an `IgnoresAccessChecksTo("")` attribute. `RemoveEmptyPublicizerAttribute` in `Directory.Build.props` drops it, so check that the mod has the current copy, then delete `obj` and `bin/Debug` and run again.
 
 **Formatter pitfalls CI still catches:**

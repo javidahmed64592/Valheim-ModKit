@@ -49,7 +49,9 @@ mod_cfg() {
     local repo guid cfg
     repo="$(mod_repo "$1")"
     [[ -n "$repo" ]] || { echo "No mod repo for $1" >&2; return 1; }
-    guid="$(grep -oP 'PluginGUID\s*=\s*"\K[^"]+' "$repo/Plugin.cs" | head -1)"
+    # Any case, so a mod that spells it PluginGuid is still found.
+    guid="$(grep -oiP 'PluginGUID\s*=\s*"\K[^"]+' "$repo/Plugin.cs" | head -1)"
+    [[ -n "$guid" ]] || { echo "No PluginGUID in $repo/Plugin.cs" >&2; return 1; }
     cfg="$config/$guid.cfg"
     [[ -f "$cfg" ]] || { echo "No server cfg $cfg yet: run once without --disable/--edit first." >&2; return 1; }
     [[ -f "$cfg.server-check-backup" ]] || cp "$cfg" "$cfg.server-check-backup"

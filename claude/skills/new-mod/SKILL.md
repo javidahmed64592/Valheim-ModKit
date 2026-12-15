@@ -37,6 +37,7 @@ The GitHub description must match the manifest's.
 - `Plugin.cs` with GUID `javidahmed64592.<name>`, `NetworkCompatibility(NotEnforced, None)` and the SafePatcher wiring. Change the compatibility level if the mod needs it, following the code standards.
 - Translations with the token prefix `<name>_`.
 - `Core/ConfigReload.cs`, which reloads the config when its file changes. Read settings through `.Value` when they're used rather than copying them at startup, or mark startup-only ones with `ConfigReload.NeedsRestart(...)`.
+- `tests/`, unit tests run with `dotnet test tests`, starting with `TranslationsTests` (every token in the code has English text). Put logic that doesn't need the engine in its own methods and test it; `TestEnvironment.NewConfig()` gives `BindConfig` a config file.
 - The README sections the docs conventions ask for.
 - `CHANGELOG.md` at `## 0.1.0`.
 - A placeholder `icon.png`, which needs replacing before the first release.

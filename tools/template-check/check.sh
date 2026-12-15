@@ -15,9 +15,29 @@ $keep || trap 'rm -rf "$work"' EXIT
 dotnet new install "$root/mod-template" --force >/dev/null || { echo "FAIL  install the template"; exit 1; }
 
 failed=0
+# The template's own tests only read the mod's files, so this one calls an internal class, as real tests do.
+add_internal_test() {
+    cat >"$1/tests/InternalsTests.cs" <<EOF
+using $2.Core;
+
+using Xunit;
+
+namespace $2.Tests;
+
+public class InternalsTests
+{
+    [Fact]
+    public void InternalClassesCanBeUsed()
+    {
+        Assert.Equal("Test", new FeatureAttribute("Test").Name);
+    }
+}
+EOF
+}
 make_mod() {
     local name="$1"; shift
     (cd "$work" && dotnet new valheim-mod -n "$name" -o "Valheim-$name" --description "Test mod made by template-check." "$@" >/dev/null) || return 1
+    add_internal_test "$work/Valheim-$name" "$name"
     git -C "$work/Valheim-$name" init -q -b main
     git -C "$work/Valheim-$name" add -A
     git -C "$work/Valheim-$name" -c user.name=check -c user.email=check@localhost commit -qm "From the template"

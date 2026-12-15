@@ -14,8 +14,8 @@ required = [
     ".github/workflows/package.yml",
 ]
 
-# A mod may not use these (HalfBeam has no SafePatcher; mods without player text have no translations), but
-# when it has one, it matches.
+# A mod may not use these (HalfBeam has no SafePatcher; mods without player text have no translations, and
+# not every mod has logic to unit test), but when it has one, it matches.
 optional = [
     "Core/SafePatcher.cs",
     "Core/FeatureAttribute.cs",
@@ -23,12 +23,10 @@ optional = [
     "Core/ConfigReload.cs",
     "Core/KeyBinding.cs",
     "Patches/PlayerUpdateDebugKeysPatch.cs",
+    "tests/Tests.csproj",
+    "tests/TestEnvironment.cs",
+    "tests/TranslationsTests.cs",
 ]
-
-[[allowed]]
-repo = "BenchLink"
-file = ".github/workflows/ci.yml"
-reason = "also runs its unit tests"
 
 [[allowed]]
 repo = "TarExtractor"

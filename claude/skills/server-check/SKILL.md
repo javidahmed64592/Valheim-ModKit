@@ -21,4 +21,4 @@ description: Run the Valheim dedicated server with the Dev profile's mods, wait 
 
 **Use it freely:** the user hardly ever runs the server; it's my tool. It refuses to start if the server is already running (check whether that's one I started) or, without `--force`, if the game client is open: the user may be playing, so ask first.
 
-Patches on client-only classes still apply on the server, so transpiler target checks show up here. UI and gameplay still need the user in game.
+Patches on client-only classes still apply on the server, so transpiler target checks show up here. For UI and gameplay, use the `devharness` skill.

@@ -3,11 +3,14 @@
 # Safe to run again: existing links are refreshed and the hook is added once.
 set -euo pipefail
 here="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+source "$here/lib.sh"
+devharness="$GITHUB_DIR/Valheim-DevHarness"
 skills_dir="$HOME/.claude/skills"
 settings="$HOME/.claude/settings.json"
 mkdir -p "$skills_dir"
 
-for skill in "$here"/skills/*/; do
+for skill in "$here"/skills/*/ "$devharness"/claude/skills/*/; do
+    [[ -d "$skill" ]] || continue
     name="$(basename "$skill")"
     link="$skills_dir/$name"
     if [[ -e "$link" && ! -L "$link" ]]; then
@@ -36,6 +39,11 @@ else:
     os.replace(tmp, path)
     print("added pre-push hook to", path)
 PY
+
+# The devharness skill's command, run from the repository's code as it is.
+if command -v uv >/dev/null && [[ -d "$devharness/runner" ]]; then
+    uv tool install --quiet --force --editable "$devharness/runner" && echo "installed devharness"
+fi
 
 # The new-mod skill's `dotnet new valheim-mod` template, installed from the folder.
 if command -v dotnet >/dev/null; then

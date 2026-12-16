@@ -8,8 +8,6 @@ required = [
     ".gitignore",
     "LICENSE",
     "Directory.Build.props",
-    ".github/scripts/check-version.sh",
-    ".github/scripts/package.sh",
     ".github/workflows/ci.yml",
     ".github/workflows/package.yml",
     "Core/ConfigReload.cs",

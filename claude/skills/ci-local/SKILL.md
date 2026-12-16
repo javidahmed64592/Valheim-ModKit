@@ -15,7 +15,7 @@ description: Run a Valheim mod repo's CI checks locally (format, Release build w
   - The collection-constructor grep: CI's newer SDK flags IDE0028 on `List<T> x = new(capacity)` and `new(StringComparer...)`, which local builds miss. Use `[]`.
   - The unit tests in `tests/`, if the mod has any: format check, then `dotnet test tests`, failing on any warning.
   - `check-version.sh`: manifest, csproj, `PluginVersion` and the top CHANGELOG heading agree (`## Unreleased` is allowed).
-- **`--full`** runs every step of `ci.yml` and `package.yml` on a clean `git worktree` of HEAD (so uncommitted changes are left out) with `GITHUB_ACTIONS=true`, which builds against the NuGet game DLLs like CI does. Use it when Actions is delayed, or to reproduce a CI-only failure.
+- **`--full`** runs what the mods' CI does (the actions in `actions-valheim-mods`, whose scripts it runs from the copy next to the mods) on a clean `git worktree` of HEAD (so uncommitted changes are left out) with `GITHUB_ACTIONS=true`, which builds against the NuGet game DLLs like CI does. Use it when Actions is delayed, or to reproduce a CI-only failure.
 
 A pre-push hook runs the quick checks before any `git push` I make in a mod repo, and blocks the push if one fails.
 

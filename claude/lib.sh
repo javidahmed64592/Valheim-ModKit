@@ -3,6 +3,9 @@
 
 # The mod repositories are next to this one, and the dedicated server next to the game, unless these say otherwise.
 GITHUB_DIR="${VALHEIM_GITHUB_DIR:-$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)}"
+# The scripts that the mods' CI runs, from the copy of actions-valheim-mods next to the mods.
+CHECK_VERSION="$GITHUB_DIR/actions-valheim-mods/actions/ci/dotnet-version-check/check-version.sh"
+PACKAGE="$GITHUB_DIR/actions-valheim-mods/actions/build/package/package.sh"
 PROFILES_DIR="${R2MODMAN_PROFILES_DIR:-$HOME/.config/r2modmanPlus-local/Valheim/profiles}"
 SERVER_DIR="${VALHEIM_SERVER_DIR:-$(dirname "${VALHEIM_DIR:-/}")/Valheim dedicated server}"
 

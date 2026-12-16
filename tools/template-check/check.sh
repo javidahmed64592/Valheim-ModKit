@@ -38,12 +38,14 @@ make_mod() {
     local name="$1"; shift
     (cd "$work" && dotnet new valheim-mod -n "$name" -o "Valheim-$name" --description "Test mod made by template-check." "$@" >/dev/null) || return 1
     add_internal_test "$work/Valheim-$name" "$name"
+    dotnet format "$work/Valheim-$name" >/dev/null || return 1
     git -C "$work/Valheim-$name" init -q -b main
     git -C "$work/Valheim-$name" add -A
     git -C "$work/Valheim-$name" -c user.name=check -c user.email=check@localhost commit -qm "From the template"
 }
 
-for spec in "TemplateCheckKeys --keys" "TemplateCheckPlain"; do
+# One name sorts before the imports of BepInEx and the other ones, and one after.
+for spec in "TemplateCheckKeys --keys" "ATemplateCheck"; do
     read -r name flags <<<"$spec"
     echo "== $name ${flags:-}"
     # shellcheck disable=SC2086

@@ -1781,7 +1781,7 @@ wheels = [
 ]
 
 [[package]]
-name = "valheim-assettools"
+name = "valheim-modkit"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

@@ -8,10 +8,10 @@ import pytest
 from fakes import FakeGame, mono_behaviour
 from savefakes import FakeZdo, chunk_bytes, write_world
 
-from valheim_assettools.cli import main
-from valheim_assettools.hashnames import HashNames, stable_hash
-from valheim_assettools.paths import GamePaths
-from valheim_assettools.worldreport import (
+from valheim_modkit.cli import main
+from valheim_modkit.hashnames import HashNames, stable_hash
+from valheim_modkit.paths import GamePaths
+from valheim_modkit.worldreport import (
     Filters,
     build_names,
     filter_zdos,
@@ -20,7 +20,7 @@ from valheim_assettools.worldreport import (
     game_names,
     location_names,
 )
-from valheim_assettools.worldsave import read_chunk
+from valheim_modkit.worldsave import read_chunk
 
 PORTAL = FakeZdo(
     "portal_wood",

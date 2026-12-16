@@ -8,9 +8,9 @@ from typing import Any
 
 import pytest
 
-from valheim_assettools import localization
-from valheim_assettools.cli import main
-from valheim_assettools.localization import (
+from valheim_modkit import localization
+from valheim_modkit.cli import main
+from valheim_modkit.localization import (
     Entry,
     LocalizationError,
     LocalizationFile,
@@ -26,7 +26,7 @@ from valheim_assettools.localization import (
     search,
     split_rows,
 )
-from valheim_assettools.paths import GamePaths
+from valheim_modkit.paths import GamePaths
 
 MAIN_CSV = (
     '﻿"","English","German"\r\n'

@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from valheim_assettools import cli, gamecheck
-from valheim_assettools.environment import Game
-from valheim_assettools.gamecheck import (
+from valheim_modkit import cli, gamecheck
+from valheim_modkit.environment import Game
+from valheim_modkit.gamecheck import (
     CommandResult,
     DllReport,
     ModCheck,
@@ -31,7 +31,7 @@ from valheim_assettools.gamecheck import (
     run_game_check,
     save_state,
 )
-from valheim_assettools.paths import GamePaths
+from valheim_modkit.paths import GamePaths
 
 BROKEN_MEMBER = "System.Void GridNavigationUtility::ConfigureExplicitNavigation(RectTransform,Navigation)"
 BROKEN_PATCH = "Mod.Patches.P.Postfix: BuildUi.PressedFavoriteButton not found"

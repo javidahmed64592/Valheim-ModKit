@@ -7,9 +7,9 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-from valheim_assettools.manifest import Manifest, parse_manifest
-from valheim_assettools.mesh import MeshData
-from valheim_assettools.paths import GamePaths
+from valheim_modkit.manifest import Manifest, parse_manifest
+from valheim_modkit.mesh import MeshData
+from valheim_modkit.paths import GamePaths
 
 _ids = itertools.count(1)
 

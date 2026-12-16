@@ -6,7 +6,7 @@ import numpy as np
 from fakes import box_mesh, texture
 from PIL import Image
 
-from valheim_assettools.render import (
+from valheim_modkit.render import (
     BACKGROUND,
     VIEWS,
     Marker,

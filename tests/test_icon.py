@@ -7,10 +7,10 @@ import pytest
 from fakes import FakeReader, Node, mono_behaviour
 from PIL import Image
 
-from valheim_assettools import icon as icon_module
-from valheim_assettools.cut import Cut, KeepSpan
-from valheim_assettools.icon import beam_axis_in_image, cut_icon, piece_icon, source_position
-from valheim_assettools.prefab import read_prefab
+from valheim_modkit import icon as icon_module
+from valheim_modkit.cut import Cut, KeepSpan
+from valheim_modkit.icon import beam_axis_in_image, cut_icon, piece_icon, source_position
+from valheim_modkit.prefab import read_prefab
 
 
 def beam_icon() -> Image.Image:

@@ -17,6 +17,6 @@ args=(--if-changed "$@")
 decompiled="$(dirname "$repo")/valheim-decompiled"
 [[ -d "$decompiled/.git" ]] && args+=(--decompiled "$decompiled")
 
-echo "Valheim game check (valheim-assets game-check ${args[*]}):"
-cd "$repo" && uv run --quiet valheim-assets game-check "${args[@]}" 2>&1 | grep -v '^  Valheim-.*\.\.\.$' | tail -n 80
+echo "Valheim game check (modkit game-check ${args[*]}):"
+cd "$repo" && uv run --quiet modkit game-check "${args[@]}" 2>&1 | grep -v '^  Valheim-.*\.\.\.$' | tail -n 80
 exit 0

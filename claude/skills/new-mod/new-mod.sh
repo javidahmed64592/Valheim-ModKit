@@ -5,7 +5,7 @@
 set -euo pipefail
 source "$(dirname "$(readlink -f "$0")")/../../lib.sh"
 here="$(dirname "$(readlink -f "$0")")"
-assettools="$(cd "$here/../../.." && pwd)"
+modkit="$(cd "$here/../../.." && pwd)"
 
 [[ $# -ge 2 ]] || { sed -n '2,4p' "$0"; exit 1; }
 name="$1"; description="$2"; shift 2
@@ -14,7 +14,7 @@ name="$1"; description="$2"; shift 2
 repo="$GITHUB_DIR/Valheim-$name"
 [[ ! -e "$repo" ]] || { echo "$repo already exists." >&2; exit 1; }
 
-dotnet new install "$assettools/mod-template" --force >/dev/null
+dotnet new install "$modkit/mod-template" --force >/dev/null
 (cd "$GITHUB_DIR" && dotnet new valheim-mod -n "$name" -o "Valheim-$name" --description "$description" "$@" >/dev/null)
 git -C "$repo" init -q -b main
 git -C "$repo" add -A
@@ -23,9 +23,9 @@ git -C "$repo" commit -qm "Create $name from the mod template
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 echo "Created $repo"
 
-"$assettools/claude/skills/ci-local/ci-local.sh" --full "$repo"
-"$assettools/claude/skills/ci-local/ci-local.sh" "$repo"
-(cd "$assettools" && uv run valheim-assets drift --mods-dir "$GITHUB_DIR" "$name")
-"$assettools/claude/skills/deploy-dev/deploy.sh" "$repo"
+"$modkit/claude/skills/ci-local/ci-local.sh" --full "$repo"
+"$modkit/claude/skills/ci-local/ci-local.sh" "$repo"
+(cd "$modkit" && uv run modkit drift --mods-dir "$GITHUB_DIR" "$name")
+"$modkit/claude/skills/deploy-dev/deploy.sh" "$repo"
 echo
 echo "Next: run the server-check skill, then ask the user before creating the GitHub repo (see SKILL.md)."

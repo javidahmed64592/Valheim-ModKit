@@ -10,7 +10,7 @@ description: Release a Valheim mod - bump the version in manifest, csproj, Plugi
 **2. Pick the version.**
 - Fixes only: patch (`0.7.0 → 0.7.1`). New features or changed behaviour: minor (`0.7.0 → 0.8.0`). v1.0.0 only when the user decides.
 - A mod that has never been published stays at its first version: fold new lines in, don't bump.
-- Before releasing, run `uv run valheim-assets drift <mod>` in Valheim-AssetTools. Fix any shared file that differs, or explain why it's left.
+- Before releasing, run `uv run modkit drift <mod>` in Valheim-ModKit. Fix any shared file that differs, or explain why it's left.
 
 **3. Bump.**
 ```bash

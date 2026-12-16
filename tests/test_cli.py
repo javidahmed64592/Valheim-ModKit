@@ -1,4 +1,4 @@
-"""Tests for the `valheim-assets` command line, run against a fake game."""
+"""Tests for the `modkit` command line, run against a fake game."""
 
 import json
 from collections.abc import Callable
@@ -10,10 +10,10 @@ from typing import Any
 import pytest
 from fakes import FakeGame, beam_prefab, mono_behaviour
 
-from valheim_assettools import cli
-from valheim_assettools.cli import build_parser, main
-from valheim_assettools.mesh import MeshData
-from valheim_assettools.paths import GamePaths
+from valheim_modkit import cli
+from valheim_modkit.cli import build_parser, main
+from valheim_modkit.mesh import MeshData
+from valheim_modkit.paths import GamePaths
 
 
 @dataclass

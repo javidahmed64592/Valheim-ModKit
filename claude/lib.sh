@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Shared helpers for the Valheim mod skills. Source it; don't run it.
 
-GITHUB_DIR="${VALHEIM_GITHUB_DIR:-/home/javid/SecondarySSD/Programming/GitHub}"
+# The mod repositories are next to this one, and the dedicated server next to the game, unless these say otherwise.
+GITHUB_DIR="${VALHEIM_GITHUB_DIR:-$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)}"
 PROFILES_DIR="${R2MODMAN_PROFILES_DIR:-$HOME/.config/r2modmanPlus-local/Valheim/profiles}"
-SERVER_DIR="${VALHEIM_SERVER_DIR:-/home/javid/SecondarySSD/SteamLibrary/steamapps/common/Valheim dedicated server}"
+SERVER_DIR="${VALHEIM_SERVER_DIR:-$(dirname "${VALHEIM_DIR:-/}")/Valheim dedicated server}"
 
 # The mod repo for a name ("PaintBrush", "Valheim-PaintBrush") or a path; empty when there isn't one.
 mod_repo() {

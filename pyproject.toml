@@ -3,9 +3,9 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "valheim-assettools"
+name = "valheim-modkit"
 version = "0.1.0"
-description = "Command-line tools for inspecting Valheim's prefabs, meshes and scripts from the game's asset bundles."
+description = "Tools for making Valheim mods: inspect the game's files, start a mod from a template, check mods after a game update, and Claude Code skills for the routine work."
 readme = "README.md"
 requires-python = ">=3.13"
 license = { file = "LICENSE" }
@@ -24,7 +24,7 @@ dependencies = [
 ]
 
 [project.scripts]
-valheim-assets = "valheim_assettools.cli:main"
+modkit = "valheim_modkit.cli:main"
 
 [project.optional-dependencies]
 dev = [
@@ -35,15 +35,15 @@ docs = [
 ]
 
 [project.urls]
-repository = "https://github.com/javidahmed64592/valheim-assettools"
-documentation = "https://javidahmed64592.github.io/valheim-assettools"
+repository = "https://github.com/javidahmed64592/valheim-modkit"
+documentation = "https://javidahmed64592.github.io/valheim-modkit"
 
 [tool.hatch.metadata]
 allow-direct-references = true
 
 [tool.hatch.build]
 include = [
-  "valheim_assettools/**",
+  "valheim_modkit/**",
 ]
 
 [tool.pytest.ini_options]
@@ -56,7 +56,7 @@ addopts = [
 
 [tool.coverage.run]
 branch = true
-source = ["valheim_assettools", "tests"]
+source = ["valheim_modkit", "tests"]
 
 [tool.coverage.report]
 fail_under = 95

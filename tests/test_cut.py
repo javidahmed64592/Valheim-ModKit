@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from fakes import box_mesh
 
-from valheim_assettools.cut import (
+from valheim_modkit.cut import (
     Cut,
     Geometry,
     KeepSpan,

@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 from savefakes import FakeZdo, Writer, chunk_bytes, main_bytes, write_world
 
-from valheim_assettools.hashnames import HashNames, literals_in, stable_hash, translation_names
-from valheim_assettools.worldsave import (
+from valheim_modkit.hashnames import HashNames, literals_in, stable_hash, translation_names
+from valheim_modkit.worldsave import (
     ChunkInfo,
     Reader,
     WorldSaveError,

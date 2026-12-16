@@ -1,18 +1,22 @@
 [![Python](https://img.shields.io/badge/Python-3.13-3776AB.svg?style=flat&logo=python&logoColor=ffd343)](https://docs.python.org/3.13/)
-[![CI](https://img.shields.io/github/actions/workflow/status/javidahmed64592/valheim-assettools/ci.yml?branch=main&style=flat-square&label=CI&logo=github)](https://github.com/javidahmed64592/valheim-assettools/actions/workflows/ci.yml)
-[![Build](https://img.shields.io/github/actions/workflow/status/javidahmed64592/valheim-assettools/build.yml?branch=main&style=flat-square&label=Build&logo=github)](https://github.com/javidahmed64592/valheim-assettools/actions/workflows/build.yml)
-[![Docs](https://img.shields.io/github/actions/workflow/status/javidahmed64592/valheim-assettools/docs.yml?branch=main&style=flat-square&label=Docs&logo=github)](https://github.com/javidahmed64592/valheim-assettools/actions/workflows/docs.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/javidahmed64592/valheim-modkit/ci.yml?branch=main&style=flat-square&label=CI&logo=github)](https://github.com/javidahmed64592/valheim-modkit/actions/workflows/ci.yml)
+[![Build](https://img.shields.io/github/actions/workflow/status/javidahmed64592/valheim-modkit/build.yml?branch=main&style=flat-square&label=Build&logo=github)](https://github.com/javidahmed64592/valheim-modkit/actions/workflows/build.yml)
+[![Docs](https://img.shields.io/github/actions/workflow/status/javidahmed64592/valheim-modkit/docs.yml?branch=main&style=flat-square&label=Docs&logo=github)](https://github.com/javidahmed64592/valheim-modkit/actions/workflows/docs.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 <!-- omit from toc -->
-# Valheim Asset Tools
+# Valheim ModKit
 
-Command-line tools for inspecting Valheim's prefabs, meshes and scripts straight from the game's asset bundles.
-They answer questions the decompiled code can't, because the answers are set in the Unity editor.
-Examples: how a piece's hierarchy is built, where its snap points are, which mesh draws it, what its `Piece` or `WearNTear` fields are, and where detail sits along a beam.
+The tools I make my Valheim mods with:
 
-This is a tooling repo for the Valheim mods, not a mod itself.
-It reads the game files in place and never copies game assets into the repo: everything it extracts goes to the git-ignored `out/` folder.
+- **[Commands](#commands)** that read prefabs, meshes, scripts, translations and world saves straight from the game's files. They answer questions the code can't, because the answers are set in the Unity editor: how a piece is built, where its snap points are, or what its `Piece` fields say.
+- **[A mod template](#mod-template)** that makes a complete mod repository: one that builds, passes CI and turns off just the feature that broke when a game update breaks a patch.
+- **[Checks](#game-check)** that run every mod against the game after an update, and find shared files that have drifted apart.
+- **[Claude Code skills](#claude-code-skills)** for deploying, testing, releasing and starting mods.
+
+To test mods in the running game, see [Valheim-DevHarness](https://github.com/javidahmed64592/Valheim-DevHarness).
+
+This isn't a mod. It reads the game's files in place and has none of them in it: everything it extracts goes to the git-ignored `out/` folder.
 
 <!-- omit from toc -->
 ## Table of Contents
@@ -52,7 +56,7 @@ export VALHEIM_DIR=/path/to/steamapps/common/Valheim
 ```
 
 This is the same variable the mods' `Directory.Build.props` uses.
-Run any command with `uv run valheim-assets <command>`, and add `--help` after a command to see all of its options.
+Run any command with `uv run modkit <command>`, and add `--help` after a command to see all of its options.
 Add `-v` before the command to log which bundles are loaded.
 
 ## Commands
@@ -62,8 +66,8 @@ Add `-v` before the command to log which bundles are loaded.
 Find assets by a regular expression on their path. By default only prefabs are listed; use `--any` for meshes, textures and sounds.
 
 ```sh
-uv run valheim-assets find 'Pieces/.*(beam|pole)'
-uv run valheim-assets find 'shieldgenerator' --any
+uv run modkit find 'Pieces/.*(beam|pole)'
+uv run modkit find 'shieldgenerator' --any
 ```
 
 ### prefab
@@ -76,10 +80,10 @@ Print a prefab's hierarchy with each node's transform and components:
 - for UI prefabs (such as `BuildUIV2`, the build menu), each RectTransform's anchors, position, size and pivot
 
 ```sh
-uv run valheim-assets prefab woodiron_beam
-uv run valheim-assets prefab woodiron_beam --root-space   # positions relative to the prefab root
-uv run valheim-assets prefab woodiron_beam --fields       # every field of Piece, WearNTear, ...
-uv run valheim-assets prefab woodiron_beam --json
+uv run modkit prefab woodiron_beam
+uv run modkit prefab woodiron_beam --root-space   # positions relative to the prefab root
+uv run modkit prefab woodiron_beam --fields       # every field of Piece, WearNTear, ...
+uv run modkit prefab woodiron_beam --json
 ```
 
 ### profile
@@ -91,8 +95,8 @@ Show where a mesh's detail sits along a beam's length. This is the command for s
 - **Texture rate:** how fast the texture runs along each gap, so you can tell whether squashing it squashes the wood grain.
 
 ```sh
-uv run valheim-assets profile darkwood_beam
-uv run valheim-assets profile woodiron_beam --bins 40 --min-gap 0.1
+uv run modkit profile darkwood_beam
+uv run modkit profile woodiron_beam --bins 40 --min-gap 0.1
 ```
 
 ### render
@@ -101,8 +105,8 @@ Render orthographic previews (front, top, side and iso by default) to `out/rende
 `--gaps` marks the edges of plain gaps and `--rings` marks every ring.
 
 ```sh
-uv run valheim-assets render darkwood_beam woodiron_beam --gaps
-uv run valheim-assets render stave_deco_beam_2m --views front iso --size 1400
+uv run modkit render darkwood_beam woodiron_beam --gaps
+uv run modkit render stave_deco_beam_2m --views front iso --size 1400
 ```
 
 ### cut
@@ -116,11 +120,11 @@ Prototype shortening a beam without stretching its trims.
 Each run prints the slab, as positions along the snap axis from the beam's centre, plus the seam mismatch on every LOD. It also renders before and after at the same scale to `out/cuts/`.
 
 ```sh
-uv run valheim-assets cut darkwood_beam woodiron_beam                 # half length
-uv run valheim-assets cut darkwood_beam --factor 0.25                 # quarter length
-uv run valheim-assets cut stave_deco_beam_26 --slab 0.9825            # force 3 whole rings, squash the rest
-uv run valheim-assets cut woodiron_beam --at -0.45 --no-render --json  # a given slab start, as JSON
-uv run valheim-assets cut darkwood_beam --icon out/icons --no-render   # also cut the vanilla icon the same way
+uv run modkit cut darkwood_beam woodiron_beam                 # half length
+uv run modkit cut darkwood_beam --factor 0.25                 # quarter length
+uv run modkit cut stave_deco_beam_26 --slab 0.9825            # force 3 whole rings, squash the rest
+uv run modkit cut woodiron_beam --at -0.45 --no-render --json  # a given slab start, as JSON
+uv run modkit cut darkwood_beam --icon out/icons --no-render   # also cut the vanilla icon the same way
 ```
 
 ### export
@@ -128,8 +132,8 @@ uv run valheim-assets cut darkwood_beam --icon out/icons --no-render   # also cu
 Export the meshes (most detailed LOD, visible nodes) as OBJ + MTL + PNG textures to `out/models/<prefab>/`, ready for Blender.
 
 ```sh
-uv run valheim-assets export woodiron_beam
-uv run valheim-assets export woodiron_beam --hidden --all-lods   # also snow caps, worn variants and every LOD
+uv run modkit export woodiron_beam
+uv run modkit export woodiron_beam --hidden --all-lods   # also snow caps, worn variants and every LOD
 ```
 
 ### survey
@@ -150,8 +154,8 @@ The `kind` column suggests how the piece could be shortened:
 | `detailed` | Detail is spread along the length | Crop or rebuild |
 
 ```sh
-uv run valheim-assets survey 'GameElements/Pieces/[^/]*(beam|pole)[^/]*$'
-uv run valheim-assets survey 'Pieces/woodiron' --json
+uv run modkit survey 'GameElements/Pieces/[^/]*(beam|pole)[^/]*$'
+uv run modkit survey 'Pieces/woodiron' --json
 ```
 
 ### dump
@@ -160,9 +164,9 @@ Dump the fields of script components by class (`Piece`, `WearNTear`, `ItemDrop`,
 It scans bundle `c4210710` (most pieces and items) by default, or one prefab with `--prefab`.
 
 ```sh
-uv run valheim-assets dump Piece --prefab woodiron_beam --fields m_name,m_category,m_resources
-uv run valheim-assets dump ItemDrop --match Wood --fields m_itemData > out/wood.json
-uv run valheim-assets dump Recipe --no-resolve > out/recipes.json
+uv run modkit dump Piece --prefab woodiron_beam --fields m_name,m_category,m_resources
+uv run modkit dump ItemDrop --match Wood --fields m_itemData > out/wood.json
+uv run modkit dump Recipe --no-resolve > out/recipes.json
 ```
 
 ### loc
@@ -171,11 +175,11 @@ Show what `$tokens` say in the game, or find the token for some text, in any of 
 The `$` is optional. Searches are case-insensitive regular expressions and show 50 results unless `--limit` says otherwise.
 
 ```sh
-uv run valheim-assets loc '$piece_workbench' item_wood       # $piece_workbench = Workbench ...
-uv run valheim-assets loc --text '^workbench$'               # which token says "Workbench"?
-uv run valheim-assets loc --key '^se_rested' --source        # also show which CSV set each text
-uv run valheim-assets loc piece_workbench --language German  # $piece_workbench = Werkbank
-uv run valheim-assets loc --languages
+uv run modkit loc '$piece_workbench' item_wood       # $piece_workbench = Workbench ...
+uv run modkit loc --text '^workbench$'               # which token says "Workbench"?
+uv run modkit loc --key '^se_rested' --source        # also show which CSV set each text
+uv run modkit loc piece_workbench --language German  # $piece_workbench = Werkbank
+uv run modkit loc --languages
 ```
 
 It exits with 1 if a token isn't found or a search finds nothing.
@@ -187,13 +191,13 @@ It finds worlds by name in `worlds_local` and in Steam Cloud's folder, taking th
 It reads the latest complete save (the one with a `_main.<N>.ok` file) unless `--save` names another.
 
 ```sh
-uv run valheim-assets world                                         # list the worlds (--backups for backups too)
-uv run valheim-assets world "Dev world"                             # day, object count, global keys, most common objects
-uv run valheim-assets world Dedicated --prefab portal               # every portal with its data (tag, owner, mod keys)
-uv run valheim-assets world "Dev world" --key bondedcompanion       # objects carrying a mod's ZDO keys
-uv run valheim-assets world "Dev world" --near 120 -340 --radius 10 # what's saved around a spot, nearest first
-uv run valheim-assets world "Dev world" --prefab '^piece_' --count  # how many of each piece
-uv run valheim-assets world "Dev world" --locations --prefab vendor # location instances and whether they're placed
+uv run modkit world                                         # list the worlds (--backups for backups too)
+uv run modkit world "Dev world"                             # day, object count, global keys, most common objects
+uv run modkit world Dedicated --prefab portal               # every portal with its data (tag, owner, mod keys)
+uv run modkit world "Dev world" --key bondedcompanion       # objects carrying a mod's ZDO keys
+uv run modkit world "Dev world" --near 120 -340 --radius 10 # what's saved around a spot, nearest first
+uv run modkit world "Dev world" --prefab '^piece_' --count  # how many of each piece
+uv run modkit world "Dev world" --locations --prefab vendor # location instances and whether they're placed
 ```
 
 `--json` prints JSON (byte arrays as base64), `--limit` sets how many rows (default 20) and `--full` shows long text in full.
@@ -212,7 +216,7 @@ Old single-file worlds (`<name>.db`) aren't read: load them in the game once to 
 Rebuild the cached index of which bundle holds which file. This normally happens automatically the first time the tools run after a game update.
 
 ```sh
-uv run valheim-assets index
+uv run modkit index
 ```
 
 ### game-check
@@ -225,14 +229,14 @@ It finds the `Valheim-*` mod repositories next to this one (or in `--mods-dir`, 
 - **Harmony patch targets:** targets named by string (`[HarmonyPatch(typeof(Player), "CopyPiece")]`) aren't checked by the compiler, so every `[HarmonyPatch]` target is resolved too. Patches that pick their target in code (`TargetMethod`) can't be checked; `-v` lists them.
 
 ```sh
-uv run valheim-assets game-check --plugins ~/.config/r2modmanPlus-local/Valheim/profiles/Modded/BepInEx/plugins
-uv run valheim-assets game-check --ci
-uv run valheim-assets game-check --if-changed   # does nothing unless the game changed since a check that passed
-uv run valheim-assets game-check --decompiled ../valheim-decompiled --notify
+uv run modkit game-check --plugins ~/.config/r2modmanPlus-local/Valheim/profiles/Modded/BepInEx/plugins
+uv run modkit game-check --ci
+uv run modkit game-check --if-changed   # does nothing unless the game changed since a check that passed
+uv run modkit game-check --decompiled ../valheim-decompiled --notify
 ```
 
 It prints the game version and whether it changed since the last check, then each mod and DLL with what's broken, and exits with 1 if anything is.
-The full report is also kept in `~/.cache/valheim-asset-tools/game-check.txt`.
+The full report is also kept in `~/.cache/valheim-modkit/game-check.txt`.
 `--decompiled` decompiles the game (`ilspycmd`) into a local git repository and commits it whenever the game changed, so `git diff HEAD~1` there lists what an update changed. Keep that repository local: it's the game's code.
 `--notify` shows the result as a desktop notification.
 The metadata is read by a small C# helper, `tools/ModCheck` (Mono.Cecil), built with the .NET SDK the mods already use the first time it's needed.
@@ -262,9 +266,9 @@ A fix made in one copy has to reach the others.
 `drift` compares each repository's copies with the canonical ones in [`mod-template/`](mod-template/), where the mod's name is written as `ModTemplate`, and lists the repositories whose copies differ or are missing.
 
 ```sh
-uv run valheim-assets drift                      # every Valheim-* repo next to this one (or --mods-dir, $VALHEIM_MODS_DIR)
-uv run valheim-assets drift PaintBrush --diff    # one repo, with unified diffs
-uv run valheim-assets drift --allowed            # also list the intended differences and why
+uv run modkit drift                      # every Valheim-* repo next to this one (or --mods-dir, $VALHEIM_MODS_DIR)
+uv run modkit drift PaintBrush --diff    # one repo, with unified diffs
+uv run modkit drift --allowed            # also list the intended differences and why
 ```
 
 Before comparing, each repository's own names (its root namespace and assembly name) are replaced with `ModTemplate`. The `using` lines at the top of a C# file are also sorted, because the formatter orders them by name and the mod's own namespace sorts to a different place in each repository.
@@ -310,7 +314,7 @@ It runs locally because it needs the .NET SDK and the game.
   The real content is in the ~800 hashed bundles under `SoftRef/Bundles/`. Most pieces, items and recipes are in `c4210710`.
 - **Cross-bundle references:** objects point at other bundles by `CAB-...` name (for example every script's MonoScript is in bundle `86c3d76e`).
   The tools read each bundle's small directory block once to map CAB names to bundle files.
-  The map is cached in `~/.cache/valheim-asset-tools/` and rebuilt when the game's `SoftRef/hash` changes.
+  The map is cached in `~/.cache/valheim-modkit/` and rebuilt when the game's `SoftRef/hash` changes.
   Referenced bundles are then loaded only when something points into them.
 - **Names:** script classes, tags (e.g. `snappoint`, `leaky`) and layers (e.g. `piece`) are resolved to names. Tag and layer names come from the TagManager in `globalgamemanagers`.
 - **Localisation:** the game's translations are CSV TextAssets in `valheim_Data/resources.assets`.
@@ -330,7 +334,7 @@ uv run ruff format .
 uv run ruff check .
 uv run ty check .
 uv run pytest
-uv run bandit -r valheim_assettools/
+uv run bandit -r valheim_modkit/
 ```
 
 The tests use small stand-ins for UnityPy objects (`tests/fakes.py`), so they run without the game installed.

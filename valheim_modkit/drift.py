@@ -1,6 +1,6 @@
 """Find files that should be the same in every mod repository but aren't (`modkit drift`).
 
-Every mod repository carries copies of the same files: the SafePatcher, the CI workflows and scripts, the build
+Every mod repository carries copies of the same files: the SafePatcher, the CI workflows, the build
 props and the editor config. A fix made in one copy has to reach all of them, and it's easy to miss one. The
 canonical copies live in `mod-template/`, with the mod's name written as `ModTemplate`; this module compares each
 repository's copies against them.

@@ -16,6 +16,8 @@ repo="$GITHUB_DIR/Valheim-$name"
 
 dotnet new install "$modkit/mod-template" --force >/dev/null
 (cd "$GITHUB_DIR" && dotnet new valheim-mod -n "$name" -o "Valheim-$name" --description "$description" "$@" >/dev/null)
+# Where the mod's own namespace sorts among the imports depends on its name.
+dotnet format "$repo" >/dev/null
 git -C "$repo" init -q -b main
 git -C "$repo" add -A
 git -C "$repo" commit -qm "Create $name from the mod template

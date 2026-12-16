@@ -19,6 +19,7 @@ for arg in "$@"; do
 done
 repo="$(mod_repo "$target")"
 [[ -n "$repo" ]] || { echo "Not a Valheim mod repo: $target" >&2; exit 1; }
+[[ -f "$CHECK_VERSION" && -f "$PACKAGE" ]] || { echo "Clone javidahmed64592/actions-valheim-mods into $GITHUB_DIR first: its scripts run here too." >&2; exit 1; }
 
 failed=()
 step() {
@@ -74,8 +75,8 @@ if $full; then
         step "format tests" format_tests
         step "unit tests" run_tests
     fi
-    step "package" bash .github/scripts/package.sh
-    step "version" bash .github/scripts/check-version.sh
+    step "package" bash "$PACKAGE"
+    step "version" bash "$CHECK_VERSION"
     step "vulnerable packages" vulnerable
 else
     cd "$repo"
@@ -87,7 +88,7 @@ else
         step "format tests" format_tests
         step "unit tests" run_tests
     fi
-    step "version" bash .github/scripts/check-version.sh
+    step "version" bash "$CHECK_VERSION"
 fi
 
 if ((${#failed[@]})); then

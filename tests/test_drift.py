@@ -164,10 +164,10 @@ def test_format_shows_diff_and_allowed(tmp_path: Path, template: Path) -> None:
 
 
 def test_cli_drift(
-    tmp_path: Path, template: Path, game_dir: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, template: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """`drift` doesn't load the game, exits 1 on drift, 0 without, and 2 when there are no repositories."""
-    del game_dir
+    """`drift` works without the game, as in CI, exits 1 on drift, 0 without, and 2 without repositories."""
+    monkeypatch.delenv("VALHEIM_DIR", raising=False)
     monkeypatch.setattr(drift, "TEMPLATE_DIR", template)
     mods = tmp_path / "mods"
     make_repo(mods, "Bad", "Bad")

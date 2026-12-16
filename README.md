@@ -262,7 +262,8 @@ The metadata is read by a small C# helper, `tools/ModCheck` (Mono.Cecil), built 
 
 ### drift
 
-Every mod repository carries copies of the same files: `Core/SafePatcher.cs`, the CI workflows and scripts, `Directory.Build.props`, `.editorconfig` and a few more.
+Every mod repository carries copies of the same files: `Core/SafePatcher.cs`, `Directory.Build.props`, `.editorconfig`, the CI workflows and a few more.
+The workflows only say which shared actions to run; the steps are in [actions-valheim-mods](https://github.com/javidahmed64592/actions-valheim-mods), so a change there reaches every mod by itself.
 A fix made in one copy has to reach the others.
 `drift` compares each repository's copies with the canonical ones in [`mod-template/`](mod-template/), where the mod's name is written as `ModTemplate`, and lists the repositories whose copies differ or are missing.
 
@@ -275,6 +276,7 @@ uv run modkit drift --allowed            # also list the intended differences an
 Before comparing, each repository's own names (its root namespace and assembly name) are replaced with `ModTemplate`. The `using` lines at the top of a C# file are also sorted, because the formatter orders them by name and the mod's own namespace sorts to a different place in each repository.
 [`mod-template/drift.toml`](mod-template/drift.toml) lists the files every repository must have, the ones it may leave out (a mod with no player text has no `Translations.cs`), and the intended differences (or missing files) with their reasons.
 It exits with 1 if anything differs that isn't listed there, and `--json` prints the result as JSON.
+Every mod's CI runs it too, and shows a warning when a copy is behind.
 
 To change a shared file, change it in `mod-template/` first; `drift` then lists every repository that still needs the change.
 `mod-template/` is also the template for new mods: see [Mod template](#mod-template).
@@ -288,6 +290,8 @@ A new mod builds, passes CI and loads on the server before any code is written.
 dotnet new install ./mod-template        # once; claude/install.sh does it too
 dotnet new valheim-mod -n BetterFishing -o Valheim-BetterFishing --description "Fishing that's less fiddly." [--keys]
 ```
+
+Then run `dotnet format` in the new folder: where the mod's own namespace belongs among the imports depends on its name.
 
 The name replaces `ModTemplate` everywhere. Its lower-case form makes the GUID (`javidahmed64592.betterfishing`) and the translation token prefix, and its spaced form makes the display name (`Better Fishing`).
 `--description` fills in the README, manifest and csproj, so all three start the same.

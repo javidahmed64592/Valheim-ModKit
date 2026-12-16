@@ -24,5 +24,5 @@ sed -i -E "s#<Version>[^<]+</Version>#<Version>$version</Version>#" "$csproj"
 sed -i -E "s/(PluginVersion\s*=\s*\")[^\"]+/\1$version/" Plugin.cs
 
 echo "$(mod_name "$repo"): $old -> $version"
-bash .github/scripts/check-version.sh
+bash "$CHECK_VERSION"
 git status --short

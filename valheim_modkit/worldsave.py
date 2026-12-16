@@ -1,11 +1,13 @@
 """Read Valheim world saves in the chunked format (world version 40 and later).
 
 A world folder holds one save as `_main.<N>.*`, written in this order (ZNet.SaveWorldThread):
+
 - `<x>_<y>__<size>_<version>.chunk`: the ZDOs (every saved object) of one area, as a short world version, a count
   and each ZDO (ZDO.Save). The `.chunks` file lists which chunk files belong to save N (ChunkSaveMapping).
 - `_main.<N>.db2`: an int world version, the net time as a double, then ZoneSystem's gzip-compressed block (generated
   zones, global keys, locations), then the random and persistent event systems (not read here).
 - `_main.<N>.ok`: written last, so a save without it is incomplete.
+
 Older worlds are one `<name>.db` file in a different layout; load them in the game once to convert them.
 """
 

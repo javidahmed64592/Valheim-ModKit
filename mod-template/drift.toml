@@ -1,4 +1,4 @@
-# Which files `valheim-assets drift` compares across the mod repositories, and which differences are intended.
+# Which files `modkit drift` compares across the mod repositories, and which differences are intended.
 # The copies in this folder are the canonical ones, with the mod's name written as ModTemplate.
 
 # Every mod repository has these, unless an [[allowed]] entry below says why not.

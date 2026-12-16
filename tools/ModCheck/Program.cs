@@ -1,4 +1,4 @@
-// ModCheck: checks Valheim mod DLLs against the installed game, for `valheim-assets game-check`.
+// ModCheck: checks Valheim mod DLLs against the installed game, for `modkit game-check`.
 //
 //   ModCheck version <managedDir>
 //       Prints the game version (Version.CurrentVersion), e.g. "1.0.30".

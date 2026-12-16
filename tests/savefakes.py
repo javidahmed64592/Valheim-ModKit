@@ -6,8 +6,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from valheim_assettools.hashnames import stable_hash
-from valheim_assettools.worldsave import DATA_KINDS
+from valheim_modkit.hashnames import stable_hash
+from valheim_modkit.worldsave import DATA_KINDS
 
 
 class Writer:

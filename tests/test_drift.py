@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from valheim_assettools import cli, drift
-from valheim_assettools.drift import (
+from valheim_modkit import cli, drift
+from valheim_modkit.drift import (
     Rules,
     Status,
     check_drift,
@@ -16,8 +16,8 @@ from valheim_assettools.drift import (
     normalise,
     repo_names,
 )
-from valheim_assettools.environment import Game
-from valheim_assettools.paths import GamePaths
+from valheim_modkit.environment import Game
+from valheim_modkit.paths import GamePaths
 
 SAFE_PATCHER = """using HarmonyLib;
 

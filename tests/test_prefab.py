@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from fakes import LAYER_NAMES, TAG_NAMES, FakePointer, FakeReader, Node, beam_prefab, material, mesh, null, vec
 
-from valheim_assettools.prefab import Prefab, read_component, read_prefab
+from valheim_modkit.prefab import Prefab, read_component, read_prefab
 
 
 @pytest.fixture

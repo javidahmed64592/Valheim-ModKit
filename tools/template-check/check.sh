@@ -53,7 +53,7 @@ for spec in "TemplateCheckKeys --keys" "TemplateCheckPlain"; do
 done
 
 echo "== drift"
-if ! (cd "$root" && uv run valheim-assets drift --mods-dir "$work") | sed 's/^/  /'; then failed=1; fi
+if ! (cd "$root" && uv run modkit drift --mods-dir "$work") | sed 's/^/  /'; then failed=1; fi
 
 $keep && echo "Generated mods kept in $work"
 if ((failed)); then echo "Template check FAILED."; exit 1; fi

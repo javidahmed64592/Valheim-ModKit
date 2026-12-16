@@ -7,9 +7,9 @@ from typing import Any
 import pytest
 from fakes import MANIFEST_TEXT
 
-from valheim_assettools import analysis
-from valheim_assettools.mesh import MeshData
-from valheim_assettools.paths import GamePaths
+from valheim_modkit import analysis
+from valheim_modkit.mesh import MeshData
+from valheim_modkit.paths import GamePaths
 
 
 @pytest.fixture

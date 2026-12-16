@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 from fakes import FakePointer, FakeReader, mono_behaviour, script
 
-from valheim_assettools.unity import (
+from valheim_modkit.unity import (
     MAX_LIST_ITEMS,
     component_fields,
     component_kind,

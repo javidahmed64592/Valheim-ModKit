@@ -5,11 +5,11 @@ from collections.abc import Callable
 import pytest
 from fakes import LAYER_NAMES, TAG_NAMES, FakeReader, Node, beam_prefab
 
-from valheim_assettools.analysis import plan_cut, plan_keep, profile_prefab, survey_prefab
-from valheim_assettools.cut import Cut, KeepSpan
-from valheim_assettools.mesh import MeshData
-from valheim_assettools.prefab import Component, Prefab, read_prefab
-from valheim_assettools.report import (
+from valheim_modkit.analysis import plan_cut, plan_keep, profile_prefab, survey_prefab
+from valheim_modkit.cut import Cut, KeepSpan
+from valheim_modkit.mesh import MeshData
+from valheim_modkit.prefab import Component, Prefab, read_prefab
+from valheim_modkit.report import (
     cut_json,
     describe_component,
     format_cut,

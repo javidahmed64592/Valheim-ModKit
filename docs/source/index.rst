@@ -2,12 +2,7 @@
 ==============================
 
 Welcome to the |project_name| documentation!
-Command-line tools for inspecting Valheim's prefabs, meshes and scripts from the game's asset bundles. See the README for usage.
-
-.. note::
-   Ensure you enable GitHub Pages in your repository settings to host this documentation online:
-
-   ``Settings > Pages > Source: GitHub Actions > Save``
+Tools for making Valheim mods: inspect the game's files, start a mod from a template, check mods after a game update, and Claude Code skills for the routine work. See the `README <https://github.com/javidahmed64592/Valheim-ModKit>`_ for usage.
 
 API Reference
 =============
@@ -19,7 +14,7 @@ Complete API documentation for all modules and functions.
    :recursive:
    :caption: API Reference
 
-   valheim_assettools
+   valheim_modkit
 
 Detailed Documentation
 ======================

@@ -26,7 +26,7 @@ Then run the `server-check` skill: the new mod should load at 0.1.0 with no warn
 
 **3. Ask the user before publishing anything.** When they agree:
 ```bash
-cd ~/SecondarySSD/Programming/GitHub/Valheim-<Name>
+cd Valheim-<Name>   # next to the other mods
 gh repo create javidahmed64592/Valheim-<Name> --public --source . --description "<description>" --push
 ```
 The GitHub description must match the manifest's.
@@ -43,4 +43,4 @@ The GitHub description must match the manifest's.
 - A placeholder `icon.png`, which needs replacing before the first release.
 - `--keys` adds `Core/KeyBinding.cs` and the debug-key combo patch.
 
-**Changing the template itself:** edit `Valheim-AssetTools/mod-template/`, then run `tools/template-check/check.sh`. It creates a mod with and without `--keys`, then runs the full CI, the local build and drift on each. A change to a shared file also shows up in `valheim-assets drift` for every mod.
+**Changing the template itself:** edit `Valheim-ModKit/mod-template/`, then run `tools/template-check/check.sh`. It creates a mod with and without `--keys`, then runs the full CI, the local build and drift on each. A change to a shared file also shows up in `modkit drift` for every mod.

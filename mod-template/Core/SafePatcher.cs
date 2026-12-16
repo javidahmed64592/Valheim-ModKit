@@ -410,15 +410,19 @@ internal static class SafePatcher
             || (method.DeclaringType == typeof(ZNetScene) && method.Name == nameof(ZNetScene.Awake));
     }
 
-    /// <summary>Harmony finalizer on every patched method. Returning null swallows the exception.</summary>
-    private static Exception Guard(Exception __exception, MethodBase __originalMethod)
+    /// <summary>
+    /// Harmony finalizer on every patched method. Returning null swallows the exception. It runs on every call of
+    /// those methods, so it doesn't ask for <c>__originalMethod</c>: Harmony would look that up each time, which takes
+    /// about a thousand times as long as the rest. <see cref="FindGuarded"/> finds it when it's needed.
+    /// </summary>
+    private static Exception Guard(Exception __exception)
     {
         if (!ModEnabled || Innermost(__exception) is not (MissingMemberException or TypeLoadException))
         {
             return __exception;
         }
 
-        HashSet<string> owners = FindOwners(__exception, __originalMethod, out bool core);
+        HashSet<string> owners = FindOwners(__exception, out bool core);
         if (core)
         {
             TurnModOff(Describe(__exception));
@@ -447,9 +451,9 @@ internal static class SafePatcher
 
     /// <summary>
     /// The features the exception came from. A patch class on the stack decides it; if the stack only has other code
-    /// of this mod (a helper a transpiler calls), every feature patching this method is blamed.
+    /// of this mod (a helper a transpiler calls), every feature patching the guarded method is blamed.
     /// </summary>
-    private static HashSet<string> FindOwners(Exception exception, MethodBase original, out bool core)
+    private static HashSet<string> FindOwners(Exception exception, out bool core)
     {
         HashSet<string> owners = [];
         core = false;
@@ -481,7 +485,15 @@ internal static class SafePatcher
             return owners;
         }
 
-        foreach (MethodInfo patch in OurPatches(original))
+        MethodBase guarded = FindGuarded();
+        if (guarded == null)
+        {
+            // It's from this mod, but there's no telling which feature.
+            core = true;
+            return owners;
+        }
+
+        foreach (MethodInfo patch in OurPatches(guarded))
         {
             if (patch != GuardMethod && Owners.TryGetValue(Outermost(patch.DeclaringType), out string feature))
             {
@@ -497,6 +509,29 @@ internal static class SafePatcher
         }
 
         return owners;
+    }
+
+    /// <summary>
+    /// The patched method the guard is running for, or null if it can't be told. What called the guard is on the
+    /// stack: the method Harmony put in place of the original, named after it. (Not asking Harmony which one it
+    /// replaces: it doesn't know once another mod has put a MonoMod hook on the method, and throws.)
+    /// </summary>
+    private static MethodBase FindGuarded()
+    {
+        List<MethodBase> patched = [.. _harmony.GetPatchedMethods()];
+        return (new StackTrace(false).GetFrames() ?? [])
+            .Select(frame => frame.GetMethod())
+            .Where(running => running != null)
+            .Select(running => patched.Find(original => IsReplacement(running, original)))
+            .FirstOrDefault(original => original != null);
+    }
+
+    private static bool IsReplacement(MethodBase running, MethodBase original)
+    {
+        // Overloads have the same name. The replacement is static, with the instance as its first parameter.
+        return running.Name == "DMD<" + original.DeclaringType?.FullName + "::" + original.Name + ">"
+            && running.GetParameters().Skip(original.IsStatic ? 0 : 1).Select(parameter => parameter.ParameterType)
+                .SequenceEqual(original.GetParameters().Select(parameter => parameter.ParameterType));
     }
 
     private static void TurnModOff(string reason)

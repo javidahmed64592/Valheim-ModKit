@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- check.sh sets Source (the SafePatcher to test), GameDll and StubDll. -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <DebugType>none</DebugType>
+    <Core>$(MSBuildThisFileDirectory)../../../mod-template/Core</Core>
+    <Source Condition="'$(Source)' == ''">$(Core)/SafePatcher.cs</Source>
+    <Managed>$(VALHEIM_DIR)/valheim_Data/Managed</Managed>
+    <BepInEx>$(BEPINEX_PROFILE_DIR)/core</BepInEx>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Source);$(Core)/FeatureAttribute.cs" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="Krafs.Publicizer" Version="2.2.1" PrivateAssets="all" />
+    <Publicize Include="assembly_valheim" />
+    <Reference Include="$(BepInEx)/0Harmony.dll;$(BepInEx)/BepInEx.dll;$(BepInEx)/Mono.Cecil.dll;$(BepInEx)/MonoMod.RuntimeDetour.dll;$(BepInEx)/MonoMod.Utils.dll" Private="false" />
+    <Reference Include="$(Managed)/assembly_valheim.dll;$(Managed)/assembly_utils.dll;$(Managed)/UnityEngine.dll;$(Managed)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(GameDll);$(StubDll)" Private="false" />
+  </ItemGroup>
+</Project>

@@ -304,6 +304,9 @@ After changing anything in `mod-template/`, run `tools/template-check/check.sh`.
 It creates a mod with and without `--keys` in a temporary folder, then runs the full local CI (a clean build as GitHub Actions does it, format, unit tests, package, version and audit), a build against the installed game, and `drift` on each.
 It runs locally because it needs the .NET SDK and the game.
 
+After changing `Core/SafePatcher.cs`, also run `tools/safepatcher-check/check.sh`.
+It breaks patches in 19 ways on the dedicated server, with mods and saves of its own, and compares which features SafePatcher turns off with `expected.txt`.
+
 ## How it works
 
 - **Finding assets:** `valheim_Data/StreamingAssets/SoftRef/manifest_extended` lists every asset's path and bundle, and the bundles each bundle depends on.

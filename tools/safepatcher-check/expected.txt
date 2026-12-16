@@ -1,0 +1,37 @@
+plain: patched=True enabled=True off=[Transpiled plain] calls=[fine fine fine fine] otherWorks=True stillPatched=[Thing.Other/0]
+     [Error] Feature "Transpiled plain" is off: MissingMethodException: Method not found: void .Stub.Call(). The game may have changed; the rest of the mod still works.
+two features: patched=True enabled=True off=[Second on plain, Transpiled plain] calls=[fine fine fine fine] otherWorks=True stillPatched=[Thing.Other/0]
+     [Error] Feature "Second on plain" is off: MissingMethodException: Method not found: void .Stub.Call(). The game may have changed; the rest of the mod still works.
+     [Error] Feature "Transpiled plain" is off: MissingMethodException: Method not found: void .Stub.Call(). The game may have changed; the rest of the mod still works.
+nested: patched=True enabled=True off=[Transpiled plain] calls=[fine fine fine fine] otherWorks=True stillPatched=[Thing.Other/0 Thing.Outer/0]
+     [Error] Feature "Transpiled plain" is off: MissingMethodException: Method not found: void .Stub.Call(). The game may have changed; the rest of the mod still works.
+outer broken: patched=True enabled=True off=[Outer broken] calls=[fine fine fine fine] otherWorks=True stillPatched=[Thing.Other/0 Thing.Plain/0]
+     [Error] Feature "Outer broken" is off: MissingMethodException: Method not found: void .Stub.Call(). The game may have changed; the rest of the mod still works.
+overload string: patched=True enabled=True off=[Over string] calls=[fine fine fine fine] otherWorks=True stillPatched=[Thing.Other/0 Thing.Over/1]
+     [Error] Feature "Over string" is off: MissingMethodException: Method not found: void .Stub.Call(). The game may have changed; the rest of the mod still works.
+overload ref: patched=True enabled=True off=[Over ref] calls=[fine fine fine fine] otherWorks=True stillPatched=[Thing.Other/0 Thing.Over/1]
+     [Error] Feature "Over ref" is off: MissingMethodException: Method not found: void .Stub.Call(). The game may have changed; the rest of the mod still works.
+static: patched=True enabled=True off=[Static] calls=[fine fine fine fine] otherWorks=True stillPatched=[Thing.Other/0]
+     [Error] Feature "Static" is off: MissingMethodException: Method not found: void .Stub.Call(). The game may have changed; the rest of the mod still works.
+constructor: patched=True enabled=True off=[Constructor] calls=[fine fine fine fine] otherWorks=True stillPatched=[Thing.Other/0]
+     [Error] Feature "Constructor" is off: MissingMethodException: Method not found: void .Stub.Call(). The game may have changed; the rest of the mod still works.
+nested type: patched=True enabled=True off=[Nested type] calls=[fine fine fine fine] otherWorks=True stillPatched=[Thing.Other/0]
+     [Error] Feature "Nested type" is off: MissingMethodException: Method not found: void .Stub.Call(). The game may have changed; the rest of the mod still works.
+struct: patched=True enabled=True off=[Struct] calls=[fine fine fine fine] otherWorks=True stillPatched=[Thing.Other/0]
+     [Error] Feature "Struct" is off: MissingMethodException: Method not found: void .Stub.Call(). The game may have changed; the rest of the mod still works.
+foreign harmony: patched=True enabled=True off=[Transpiled plain] calls=[fine fine fine fine] otherWorks=True stillPatched=[Thing.Other/0]
+     [Error] Feature "Transpiled plain" is off: MissingMethodException: Method not found: void .Stub.Call(). The game may have changed; the rest of the mod still works.
+foreign ilhook: patched=True enabled=True off=[Transpiled plain] calls=[fine fine fine fine] otherWorks=True stillPatched=[Thing.Other/0]
+     [Error] Feature "Transpiled plain" is off: MissingMethodException: Method not found: void .Stub.Call(). The game may have changed; the rest of the mod still works.
+foreign hook: patched=True enabled=True off=[Transpiled plain] calls=[fine fine fine fine] otherWorks=True stillPatched=[Thing.Other/0]
+     [Error] Feature "Transpiled plain" is off: MissingMethodException: Method not found: void .Stub.Call(). The game may have changed; the rest of the mod still works.
+timer on guard: patched=True enabled=True off=[Transpiled plain] calls=[fine fine fine fine] otherWorks=True stillPatched=[Thing.Other/0]
+     [Error] Feature "Transpiled plain" is off: MissingMethodException: Method not found: void .Stub.Call(). The game may have changed; the rest of the mod still works.
+core: patched=True enabled=False off=[] calls=[fine MissingMethodException fine fine] otherWorks=False stillPatched=[]
+     [Error] The mod is off: MissingMethodException: Method not found: void .Stub.Call(). The game may have changed; wait for an update of this mod.
+patch class: patched=True enabled=True off=[Direct] calls=[fine fine fine fine] otherWorks=True stillPatched=[Thing.Other/0]
+     [Error] Feature "Direct" is off: MissingMethodException: Method not found: void .Stub.Call(). The game may have changed; the rest of the mod still works.
+ordinary exception: patched=True enabled=True off=[] calls=[InvalidOperationException InvalidOperationException InvalidOperationException InvalidOperationException] otherWorks=True stillPatched=[Thing.Other/0 Thing.Plain/0]
+another mod's exception: patched=True enabled=True off=[] calls=[MissingMethodException MissingMethodException MissingMethodException MissingMethodException] otherWorks=True stillPatched=[Thing.Other/0 Thing.Plain/0]
+ZNet.Update: patched=True enabled=True off=[ZNet] calls=[] otherWorks=True stillPatched=[Thing.Other/0 ZNet.FixedUpdate/0]
+     [Error] Feature "ZNet" is off: MissingMethodException: Method not found: void .Stub.Call(). The game may have changed; the rest of the mod still works.

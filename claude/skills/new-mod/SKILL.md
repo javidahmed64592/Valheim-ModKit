@@ -10,7 +10,7 @@ description: Create a new Valheim mod repository from the mod template (Plugin, 
 - a one-line description of at most 250 characters, which goes in the README, manifest and csproj;
 - whether it has hotkeys (`--keys`).
 
-Look at the decisions for the mod in memory first.
+Look for notes on the mod in memory first. What was decided goes in the new mod's `docs/design.md`, which the template starts.
 
 **2. Create and check it:**
 ```bash
@@ -39,6 +39,7 @@ The GitHub description must match the manifest's.
 - `Core/ConfigReload.cs`, which reloads the config when its file changes. Read settings through `.Value` when they're used rather than copying them at startup, or mark startup-only ones with `ConfigReload.NeedsRestart(...)`.
 - `tests/`, unit tests run with `dotnet test tests`, starting with `TranslationsTests` (every token in the code has English text). Put logic that doesn't need the engine in its own methods and test it; `TestEnvironment.NewConfig()` gives `BindConfig` a config file.
 - The README sections the docs conventions ask for.
+- `docs/design.md` to fill in, and a `CLAUDE.md` that points to it and the guide.
 - `CHANGELOG.md` at `## 0.1.0`.
 - A placeholder `icon.png`, which needs replacing before the first release.
 - `--keys` adds `Core/KeyBinding.cs` and the debug-key combo patch.

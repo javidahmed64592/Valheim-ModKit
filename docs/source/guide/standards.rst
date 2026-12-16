@@ -112,6 +112,15 @@ Use ``Newtonsoft.Json``, which comes with the game, and never Unity's ``JsonUtil
 classes without an error, and the players' saved copies were gone after a restart. Store vectors and rotations as
 ``float[]``. Test that what is read back is what was written.
 
+What to write down
+------------------
+
+- ``docs/design.md`` says what the code can't: the aim, how the parts fit together, what is saved, the decisions with
+  their reasons, and what was tried and dropped. Planned work and ideas are at the end, under those names.
+- How one part works is in the comment of its class, and only there.
+- ``CLAUDE.md`` has what a session needs to know before its first change: the commands, and rules that are easy to break.
+- When a change makes one of them untrue, the same pull request corrects it.
+
 README, changelog and versions
 ------------------------------
 

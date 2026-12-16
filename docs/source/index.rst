@@ -27,6 +27,7 @@ Detailed Documentation
    guide/safe-patching
    guide/pitfalls
    guide/checks
+   guide/building-mods
 
 .. toctree::
    :maxdepth: 3

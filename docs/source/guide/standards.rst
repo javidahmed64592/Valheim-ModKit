@@ -103,7 +103,7 @@ Key hints
 - Hints have to fit under the minimap. Put the ones that apply to every tool in a panel at the top left, and those for
   the selected tool above the game's own row, as BetterHammer does.
 - A hint for a feature that is turned off isn't shown (``SafePatcher.IsOn``).
-- BetterHammer, BetterHoe and PaintBrush belong together: a modifier means the same thing in all three.
+- BetterHammer, BetterHoe and PaintBrush belong together, and share more than this: see :doc:`building-mods`.
 
 Saving to a file
 ----------------

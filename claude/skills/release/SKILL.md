@@ -19,6 +19,7 @@ description: Release a Valheim mod - bump the version in manifest, csproj, Plugi
 It sets all four places, renames `## Unreleased`, and runs `check-version.sh`. Then:
 - Check that the README's first line, the manifest `description` and the csproj `<Description>` are still identical and still describe the mod (at most 250 characters).
 - Run the `ci-local` skill.
+- If the mod has a `game-checks/` folder, run its checks on the Release build (`devharness` skill, `--use <dll>`).
 - Commit as `Release X.Y.Z`, staging files by name. The user edits READMEs and screenshots alongside me, so never use `git commit -a`.
 
 **4. The PR.**

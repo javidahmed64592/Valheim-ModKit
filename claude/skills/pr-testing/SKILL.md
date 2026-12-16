@@ -7,7 +7,9 @@ description: Write the Screenshots and Testing sections of a Valheim mod pull re
 
 The user tests each PR in game while reviewing, so the Testing section is a checklist they can follow without reading the code.
 
-**First line:** what I verified myself, for example "Build, format and version checks pass (`ci-local`); the server check loads 1.1.0 with no warnings; the DLL is deployed to the Dev profile." If it isn't deployed, say "install the CI package".
+**Before writing it,** test the change in the real game yourself with the `devharness` skill, wherever the same input always gives the same result. Checks worth repeating go in the mod's `game-checks/` folder. Balance, animations and how something looks or feels are the user's to judge, so those get steps.
+
+**First line:** what I verified myself, for example "Build, format and version checks pass (`ci-local`); the server check loads 1.1.0 with no warnings; the DLL is deployed to the Dev profile." With DevHarness, name the checks that passed, and say if they failed on the old build. If it isn't deployed, say "install the CI package".
 
 **Then numbered steps:**
 - Group them under short bold headings when there are several areas: the change itself, things that must still work, side fixes.
@@ -18,7 +20,7 @@ The user tests each PR in game while reviewing, so the Testing section is a chec
 
 ## Screenshots section
 
-Wherever a change can be seen in the game, the PR has a `## Screenshots` section above Testing, as evidence that the feature works or the bug is fixed. DevHarness takes the pictures: `game.screenshot(path)` in a script run with `devharness check`, or `devharness screenshot picture.png`. If there's nothing to see (docs, CI, refactoring), leave the section out. If there is but it couldn't be pictured, say why.
+Wherever a change can be seen in the game, the PR has a `## Screenshots` section above Testing, as evidence that the feature works or the bug is fixed. DevHarness takes the pictures (`devharness` skill): `game.screenshot(path)` in a script run with `devharness check`, or `devharness screenshot picture.png`. If there's nothing to see (docs, CI, refactoring), leave the section out. If there is but it couldn't be pictured, say why.
 
 - **Bug fix:** before and after, from the same spot in the same scene. Run the same script on the released build and the new one with `--use <dll>`. For something that moves, show a few moments with their times.
 - **Feature:** the feature in use, with its setting at two or three values if it has one, and something of the game's own next to it when size or colour matters.

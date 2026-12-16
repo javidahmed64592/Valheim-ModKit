@@ -337,7 +337,7 @@ The tests use small stand-ins for UnityPy objects (`tests/fakes.py`), so they ru
 
 ## Claude Code skills
 
-[`claude/`](claude/README.md) holds Claude Code skills and a pre-push hook for the mod repos: deploying to the Dev profile, server checks, local CI and releases.
+[`claude/`](claude/README.md) holds Claude Code skills and a pre-push hook for the mod repos: deploying to the Dev profile, server checks, tests in the real game, local CI and releases.
 
 ## License
 

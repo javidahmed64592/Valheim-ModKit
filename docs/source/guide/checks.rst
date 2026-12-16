@@ -46,6 +46,10 @@ code, so it must never be published.
 
 Many values aren't in the code at all, but in prefabs. Read those with ``modkit prefab`` and ``modkit dump``.
 
+Another mod's assets are often inside its DLL. A bundle starts with ``UnityFS`` and a zero byte, followed by the format
+version, two version texts and its size as a 64-bit big-endian number. Cut that part out into a file, and give its
+full path to ``modkit dump <Class> --bundle <file> --no-resolve``.
+
 In the game
 -----------
 

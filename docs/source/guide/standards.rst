@@ -3,6 +3,9 @@ Standards
 
 What every mod follows. The mod template already does most of it, so this page is mainly for adding to a mod.
 
+**A mod makes the game more engaging without making it feel like a different game.** It builds on what Valheim already does
+instead of replacing it, and it doesn't make the game easier as a side effect.
+
 Layout
 ------
 

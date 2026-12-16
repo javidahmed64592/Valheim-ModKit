@@ -34,7 +34,7 @@ step() {
 }
 
 collections() {
-    ! grep -rnE '(List|Dictionary|HashSet|Queue|Stack|SortedDictionary|SortedList|LinkedList)<[^=;]*>\??\s+[A-Za-z_][A-Za-z0-9_]*\s*=\s*new\([^)]+\);' \
+    ! grep -rnE '(List|Dictionary|HashSet|Queue|Stack|SortedDictionary|SortedList|LinkedList)<[^=;]*>\??\s+[A-Za-z_][A-Za-z0-9_]*\s*=\s*new\([^)]+\);|return new JArray\(' \
         --include=*.cs --exclude-dir=obj --exclude-dir=bin . \
         | sed 's/$/   <- use [] or a collection expression; CI flags IDE0028/'
 }

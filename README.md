@@ -13,6 +13,7 @@ The tools I make my Valheim mods with:
 - **[A mod template](#mod-template)** that makes a complete mod repository: one that builds, passes CI and turns off just the feature that broke when a game update breaks a patch.
 - **[Checks](#game-check)** that run every mod against the game after an update, and find shared files that have drifted apart.
 - **[Claude Code skills](#claude-code-skills)** for deploying, testing, releasing and starting mods.
+- **[A guide](docs/source/guide/standards.rst)** to the standards my mods follow, safe patching, and the pitfalls I ran into.
 
 To test mods in the running game, see [Valheim-DevHarness](https://github.com/javidahmed64592/Valheim-DevHarness).
 

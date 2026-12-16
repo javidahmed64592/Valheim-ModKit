@@ -12,7 +12,7 @@ Tools for the Aestelwen Valheim mods, whose `Valheim-*` repositories are next to
 - `tools/template-check/` - Creates mods from the template and runs their whole CI
 - `tools/safepatcher-check/` - Breaks patches on the dedicated server to see what SafePatcher turns off
 - `tools/update-watch/` - Runs `game-check` when Steam updates the game, and at the start of a session
-- `docs/` - Sphinx documentation, published to GitHub Pages
+- `docs/` - Sphinx documentation, published to GitHub Pages. `docs/source/guide/` has the standards and pitfalls for all mods
 
 ## Commands
 
@@ -34,3 +34,4 @@ tools/safepatcher-check/check.sh  # After a change of SafePatcher.cs; needs the 
 - Change a shared file in `mod-template/` first. `uv run modkit drift` then lists the mods that still need it, and they get it at their next release.
 - Use `uv` for everything, never `pip`. Docstrings (Google style) and type hints everywhere, tests included.
 - Look facts about the game up with `modkit` or in `../valheim-decompiled` instead of guessing.
+- When something about making mods turns out to be wrong or surprising, add it to `docs/source/guide/` in the same pull request, not only to a session's memory.

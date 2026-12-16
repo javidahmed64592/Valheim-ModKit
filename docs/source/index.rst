@@ -20,6 +20,15 @@ Detailed Documentation
 ======================
 
 .. toctree::
+   :maxdepth: 2
+   :caption: Making Mods
+
+   guide/standards
+   guide/safe-patching
+   guide/pitfalls
+   guide/checks
+
+.. toctree::
    :maxdepth: 3
    :caption: Software Maintenance Guide
 

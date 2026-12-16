@@ -94,6 +94,25 @@ A health bar that stops moving
    ``GuiBar`` waits half a second after every rise before it fills, so a small change every frame holds it still. Set
    ``m_delayTimer`` to 0 after ``Hud.UpdateHealth``.
 
+Colours and materials
+---------------------
+
+Setting a piece's colour may do little or nothing
+   ``Custom/Piece`` multiplies its texture by ``_Color``, so it only gets darker, and ``Custom/Rug`` ignores ``_Color``.
+   Colour a copy of the texture instead, from how light each pixel is: ``PaintTextures`` in PaintBrush does this. Skip it
+   on a dedicated server, which has no graphics.
+
+Fragments turn pink
+   The pieces of a destroyed object use its materials for a few more seconds. Keep a material you made for about 10
+   seconds after its last use.
+
+Valheim Performance Optimizations shows the old look
+   It draws pieces in batches with their original materials. It leaves out a piece with a property it doesn't know, so
+   give changed pieces one through ``MaterialMan``.
+
+A map pin loses its colour
+   The map sets every pin's colour on each frame. Put the colour in the sprite, or set it again after the map's update.
+
 Prefabs outside a world
 -----------------------
 

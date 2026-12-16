@@ -37,3 +37,13 @@ reason = "namespace TarExtractorMod, so it doesn't clash with the TarExtractor c
 repo = "HalfBeam"
 file = "Core/ConfigReload.cs"
 reason = "has no settings"
+
+[[allowed]]
+repo = "DevHarness"
+file = "Core/ConfigReload.cs"
+reason = "has no settings"
+
+[[allowed]]
+repo = "DevHarness"
+file = "tests/Tests.csproj"
+reason = "doesn't use Jotunn"

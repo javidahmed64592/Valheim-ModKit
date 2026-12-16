@@ -1,6 +1,6 @@
 ---
 name: pr-testing
-description: Write the Testing section of a Valheim mod pull request - what was verified, then numbered in-game steps with Expected lines and exact log commands. Use whenever writing or updating a PR description in a Valheim-* repo.
+description: Write the Screenshots and Testing sections of a Valheim mod pull request - pictures from the game that show the change working, what was verified, then numbered in-game steps with Expected lines and exact log commands. Use whenever writing or updating a PR description in a Valheim-* repo.
 ---
 
 # PR Testing section
@@ -15,6 +15,17 @@ The user tests each PR in game while reviewing, so the Testing section is a chec
 - Each step has an indented `- Expected:` line saying what the user should see. Where it helps, also say what happened before the fix.
 - For log checks, give the exact command and its expected output, e.g.
   `grep "Whole-swing hit" ~/.config/r2modmanPlus-local/Valheim/profiles/Dev/BepInEx/LogOutput.log`.
+
+## Screenshots section
+
+Wherever a change can be seen in the game, the PR has a `## Screenshots` section above Testing, as evidence that the feature works or the bug is fixed. DevHarness takes the pictures: `game.screenshot(path)` in a script run with `devharness check`, or `devharness screenshot picture.png`. If there's nothing to see (docs, CI, refactoring), leave the section out. If there is but it couldn't be pictured, say why.
+
+- **Bug fix:** before and after, from the same spot in the same scene. Run the same script on the released build and the new one with `--use <dll>`. For something that moves, show a few moments with their times.
+- **Feature:** the feature in use, with its setting at two or three values if it has one, and something of the game's own next to it when size or colour matters.
+- Look at every picture before using it: daylight (`tod 0.5`, `env Clear`), the subject in clear view, and nothing in front of it.
+- Crop to what matters and label each part, then join them into one image with ImageMagick (`-annotate`, `magick montage`).
+- One sentence above each image says what to look at. Only claim what the picture or the measurements show.
+- Upload with the PR, without committing the files: write `![What it shows](file.png)` in the body, then run `gh pr create` or `gh pr edit <number>` with `--body-file body.md --attach ./file.png` in the pictures' folder. `gh` replaces the path with the uploaded image's link; check that it did with `gh pr view --json body`.
 
 **Example**
 

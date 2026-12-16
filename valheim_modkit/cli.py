@@ -430,7 +430,7 @@ def cmd_game_check(paths: GamePaths, args: argparse.Namespace) -> int:
     return 1 if report.problems else 0
 
 
-def cmd_drift(_paths: GamePaths, args: argparse.Namespace) -> int:
+def cmd_drift(args: argparse.Namespace) -> int:
     """Compare the files every mod repository shares with the canonical copies in mod-template/."""
     mods_dir = _mods_dir(args)
     report = check_drift(mods_dir, only=args.mods)
@@ -459,7 +459,7 @@ def _add_drift(commands: Subparsers) -> None:
     drift.add_argument("--diff", action="store_true", help="Show each difference as a unified diff.")
     drift.add_argument("--allowed", action="store_true", help="Also list the intended differences, with reasons.")
     drift.add_argument("--json", action="store_true", help="Print the result as JSON.")
-    drift.set_defaults(handler=cmd_drift, needs_game=False)
+    drift.set_defaults(handler=cmd_drift, needs_install=False)
 
 
 def cmd_loc(paths: GamePaths, args: argparse.Namespace) -> int:
@@ -694,6 +694,8 @@ def main(argv: Sequence[str] | None = None, *, game_factory: Callable[[GamePaths
     if args.verbose:
         logging.getLogger("valheim_modkit").setLevel(logging.DEBUG)
     try:
+        if not getattr(args, "needs_install", True):
+            return args.handler(args)
         paths = GamePaths.resolve(args.game_dir)
         if not getattr(args, "needs_game", True):
             return args.handler(paths, args)

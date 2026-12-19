@@ -8,6 +8,7 @@ Tools for the Aestelwen Valheim mods, whose `Valheim-*` repositories are next to
 - `valheim_modkit/` - The `modkit` command: reads the game's files and world saves, `game-check` and `drift`
 - `mod-template/` - The `dotnet new valheim-mod` template. `drift.toml` says which files mods share, and which differences are intended
 - `claude/` - Claude Code skills, the pre-push hook and their installer
+- `tools/setup/` - Sets up a machine for the mods, or checks that it still is after folders move
 - `tools/ModCheck/` - C# helper of `game-check` that reads the DLLs
 - `tools/template-check/` - Creates mods from the template and runs their whole CI
 - `tools/safepatcher-check/` - Breaks patches on the dedicated server to see what SafePatcher turns off
@@ -23,6 +24,7 @@ uv run ruff check .               # Linting
 uv run ty check .                 # Type checking
 uv run pytest                     # Tests with coverage; they don't need the game
 uv run bandit -r valheim_modkit/  # Security check
+tools/setup/setup.sh --check      # When builds, skills or hooks can't find the game or each other
 tools/template-check/check.sh     # After any change in mod-template/
 tools/safepatcher-check/check.sh  # After a change of SafePatcher.cs; needs the dedicated server
 ```

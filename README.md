@@ -44,7 +44,13 @@ This isn't a mod. It reads the game's files in place and has none of them in it:
 
 ## Setup
 
-Install the dependencies with [uv](https://docs.astral.sh/uv/):
+To set up a whole machine for the mods (the environment, the Claude Code skills and hooks, the update watcher, the decompiled game, BepInEx on the dedicated server and DevHarness), or to put it right after moving folders:
+
+```sh
+tools/setup/setup.sh [--check] [--plugins <profile>/BepInEx/plugins]
+```
+
+The guide's *Setting up a machine* page explains each step. For ModKit alone, install the dependencies with [uv](https://docs.astral.sh/uv/):
 
 ```sh
 uv sync

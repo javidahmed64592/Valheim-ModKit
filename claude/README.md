@@ -21,7 +21,7 @@ The `pre-push-check.py` hook runs `ci-local`'s quick checks before Claude pushes
 claude/install.sh
 ```
 
-It links each skill into `~/.claude/skills/`, adds the hook to `~/.claude/settings.json` and installs the `valheim-mod` template. With Valheim-DevHarness next to this repository, it also links the `devharness` skill and installs that command. It's safe to run again.
+`tools/setup/setup.sh` runs it, along with the rest of a machine's setup. It links each skill into `~/.claude/skills/`, adds the hook to `~/.claude/settings.json` and installs the `valheim-mod` template. With Valheim-DevHarness next to this repository, it also links the `devharness` skill and installs that command. It's safe to run again.
 Edits here take effect straight away through the links.
 
 The mod repositories are expected next to this one, r2modman's profiles in `~/.config`, and the dedicated server next to the game in `VALHEIM_DIR`. Change these with `VALHEIM_GITHUB_DIR`, `R2MODMAN_PROFILES_DIR` and `VALHEIM_SERVER_DIR` (see `lib.sh`).

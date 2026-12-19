@@ -23,6 +23,7 @@ Detailed Documentation
    :maxdepth: 2
    :caption: Making Mods
 
+   guide/setup
    guide/standards
    guide/safe-patching
    guide/pitfalls

@@ -410,6 +410,7 @@ def test_refresh_decompiled(tmp_path: Path) -> None:
     """The old code is removed (except .gitignore), each assembly is decompiled into its folder and committed."""
     repo = tmp_path / "decompiled"
     (repo / "assembly_utils").mkdir(parents=True)
+    (repo / ".git").mkdir()
     for name in (".gitignore", "Old.cs", "assembly_utils/Gone.cs"):
         (repo / name).write_text("x")
     runner = FakeDecompiler()
@@ -429,7 +430,8 @@ def test_refresh_decompiled(tmp_path: Path) -> None:
 
 
 def test_refresh_decompiled_problems(tmp_path: Path) -> None:
-    """Nothing to commit is fine; a missing repository, a failed decompile or commit are reported."""
+    """Nothing to commit is fine; a broken repository, a failed decompile or commit are reported."""
+    (tmp_path / ".git").mkdir()
     unchanged = FakeDecompiler(tracked=[], changed=False)
     assert refresh_decompiled(tmp_path, tmp_path, "1", unchanged, ilspy="ilspy") == []
     assert not any(call[:2] == ["git", "commit"] for call in unchanged.calls)
@@ -442,6 +444,37 @@ def test_refresh_decompiled_problems(tmp_path: Path) -> None:
         tmp_path, tmp_path, "1", FakeDecompiler(tracked=[], commit_fails=True), ilspy="ilspy"
     )
     assert uncommitted == ["committing the decompiled code failed: no author"]
+
+
+def test_refresh_decompiled_creates_a_missing_repository(tmp_path: Path) -> None:
+    """A missing folder becomes a new local repository, with a .gitignore, before the code is decompiled into it."""
+    repo = tmp_path / "moved" / "valheim-decompiled"
+    runner = FakeDecompiler(tracked=[])
+    assert refresh_decompiled(repo, tmp_path / "Managed", "1.0.32", runner, ilspy="ilspy") == []
+    assert runner.calls[0] == ["git", "init", "-q", "-b", "main"]
+    assert not any(call[:2] == ["git", "remote"] for call in runner.calls)
+    assert (repo / ".gitignore").read_text() == "bin/\nobj/\n"
+    assert runner.calls[-1][:3] == ["git", "commit", "-q"]
+
+
+def test_refresh_decompiled_leaves_other_folders_alone(tmp_path: Path) -> None:
+    """A folder with files in it that isn't a repository is reported, not taken over; a failed git init too."""
+    (tmp_path / "notes.txt").write_text("mine")
+    runner = FakeDecompiler()
+    problems = refresh_decompiled(tmp_path, tmp_path, "1", runner, ilspy="ilspy")
+    assert problems == [
+        f"{tmp_path} isn't a git repository, and has files in it: make it one, or empty it to start again"
+    ]
+    assert runner.calls == []
+    assert (tmp_path / "notes.txt").read_text() == "mine"
+
+    def no_git(command: Sequence[str], cwd: Path | None, env: Mapping[str, str] | None) -> CommandResult:
+        return CommandResult(127, "git: not found\n")
+
+    empty = tmp_path / "empty"
+    assert refresh_decompiled(empty, tmp_path, "1", no_git, ilspy="ilspy") == [
+        f"creating the git repository {empty} failed: git: not found"
+    ]
 
 
 def test_ilspycmd_falls_back_to_the_dotnet_tools_folder(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -468,6 +501,7 @@ def test_run_game_check_decompiles_once_per_game(
     monkeypatch.setattr(gamecheck, "refresh_decompiled", fake_refresh)
     options = options_for(tmp_path, if_changed=True)
     options.decompiled = tmp_path / "decompiled"
+    (options.decompiled / ".git").mkdir(parents=True)
     modcheck = ModCheck(runner, project=tmp_path / "ModCheck")
 
     def check() -> Report | None:
@@ -482,6 +516,11 @@ def test_run_game_check_decompiles_once_per_game(
     assert check() is None
     assert refreshed == ["1.0.30", "1.0.30"]
     assert (load_state(tmp_path / "state") or {}).get("decompiled") == fingerprint(managed)
+
+    # The state still says it was decompiled, but the repository has gone, as after moving the folders.
+    (options.decompiled / ".git").rmdir()
+    assert check() is not None
+    assert refreshed == ["1.0.30", "1.0.30", "1.0.30"]
 
 
 def test_notification() -> None:

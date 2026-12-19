@@ -238,7 +238,7 @@ uv run modkit game-check --decompiled ../valheim-decompiled --notify
 
 It prints the game version and whether it changed since the last check, then each mod and DLL with what's broken, and exits with 1 if anything is.
 The full report is also kept in `~/.cache/valheim-modkit/game-check.txt`.
-`--decompiled` decompiles the game (`ilspycmd`) into a local git repository and commits it whenever the game changed, so `git diff HEAD~1` there lists what an update changed. Keep that repository local: it's the game's code.
+`--decompiled` decompiles the game (`ilspycmd`) into a local git repository and commits it whenever the game changed, so `git diff HEAD~1` there lists what an update changed. A missing or empty folder becomes a new repository, so it comes back by itself after the folders move. Keep that repository local: it's the game's code.
 `--notify` shows the result as a desktop notification.
 The metadata is read by a small C# helper, `tools/ModCheck` (Mono.Cecil), built with the .NET SDK the mods already use the first time it's needed.
 

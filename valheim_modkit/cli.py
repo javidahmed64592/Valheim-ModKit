@@ -534,7 +534,10 @@ def _add_game_check(commands: Subparsers) -> None:
     check.add_argument(
         "--decompiled",
         type=Path,
-        help="Also decompile the game into this local git repository and commit it, when the game changed.",
+        help=(
+            "Also decompile the game into this local git repository (created if missing) and commit it, "
+            "when the game changed or the repository is new."
+        ),
     )
     check.add_argument("--notify", action="store_true", help="Show a desktop notification with the result.")
     check.set_defaults(handler=cmd_game_check, needs_game=False)

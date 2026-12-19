@@ -30,6 +30,7 @@ FINGERPRINT_FILES = ("assembly_valheim.dll", "assembly_utils.dll", "assembly_gui
 STATE_FILE_NAME = "game-check.json"
 REPORT_FILE_NAME = "game-check.txt"
 DECOMPILED_EXTRAS = ("assembly_utils", "assembly_guiutils")
+DECOMPILED_GITIGNORE = "bin/\nobj/\n"
 MOD_PREFIX = "Valheim-"
 MODCHECK_PROJECT = Path(__file__).resolve().parents[1] / "tools" / "ModCheck"
 BUILD_ENV = {"MSBuildEnableWorkloadResolver": "false"}
@@ -319,11 +320,33 @@ def ilspycmd() -> str:
     return shutil.which("ilspycmd") or str(Path.home() / ".dotnet" / "tools" / "ilspycmd")
 
 
+def create_decompiled_repo(repo: Path, runner: Runner) -> list[str]:
+    """Start the local git repository for the decompiled code, in a folder that is missing or empty.
+
+    It never gets a remote: it's the game's code.
+
+    Args:
+        repo: The folder to start it in.
+        runner: Runs commands.
+
+    Returns:
+        What went wrong; empty if the repository was created.
+    """
+    if repo.exists() and any(repo.iterdir()):
+        return [f"{repo} isn't a git repository, and has files in it: make it one, or empty it to start again"]
+    repo.mkdir(parents=True, exist_ok=True)
+    result = runner(["git", "init", "-q", "-b", "main"], repo, None)
+    if result.returncode != 0:
+        return [f"creating the git repository {repo} failed: {result.output.strip()}"]
+    (repo / ".gitignore").write_text(DECOMPILED_GITIGNORE, encoding="utf-8")
+    return []
+
+
 def refresh_decompiled(repo: Path, managed: Path, version: str, runner: Runner, ilspy: str | None = None) -> list[str]:
     """Replace a git repository's decompiled game code with the installed game's, and commit it.
 
     The game's own assembly goes at the root, assembly_utils and assembly_guiutils in folders of those names, so
-    `git diff HEAD~1` lists what the last update changed.
+    `git diff HEAD~1` lists what the last update changed. A missing or empty folder becomes a new repository.
 
     Args:
         repo: The local git repository holding the decompiled code (never pushed: it's the game's code).
@@ -335,6 +358,8 @@ def refresh_decompiled(repo: Path, managed: Path, version: str, runner: Runner, 
     Returns:
         What went wrong; empty if the repository is up to date.
     """
+    if not (repo / ".git").exists() and (problems := create_decompiled_repo(repo, runner)):
+        return problems
     listed = runner(["git", "ls-files"], repo, None)
     if listed.returncode != 0:
         return [f"{repo} isn't a git repository: {listed.output.strip()}"]
@@ -401,7 +426,8 @@ def run_game_check(
     previous = load_state(state_dir)
     current = fingerprint(managed)
     decompiled = (previous or {}).get("decompiled")
-    up_to_date = options.decompiled is None or decompiled == current
+    # The state only says what was decompiled: the repository itself may have been moved or deleted since.
+    up_to_date = options.decompiled is None or (decompiled == current and (options.decompiled / ".git").exists())
     if (
         options.if_changed
         and previous

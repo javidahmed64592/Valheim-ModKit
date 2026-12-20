@@ -69,7 +69,8 @@ for i in "${!disable_mods[@]}"; do
     cfg="$(mod_cfg "${disable_mods[$i]}")" || exit 1
     backups+=("$cfg.server-check-backup")
     sed -i "s/^DisabledFeatures = .*/DisabledFeatures = ${disable_features[$i]}/" "$cfg"
-    echo "Turned off in $guid: ${disable_features[$i]}"
+    # mod_cfg runs in a subshell, so its $guid is gone here; the cfg file is named after it.
+    echo "Turned off in $(basename "$cfg" .cfg): ${disable_features[$i]}"
 done
 
 rm -f BepInEx/LogOutput.log

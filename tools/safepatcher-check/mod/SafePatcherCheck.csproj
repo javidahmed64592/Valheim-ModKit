@@ -12,7 +12,7 @@
   <ItemGroup>
     <Compile Include="$(Source);$(Core)/FeatureAttribute.cs" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
-    <PackageReference Include="Krafs.Publicizer" Version="2.2.1" PrivateAssets="all" />
+    <PackageReference Include="Krafs.Publicizer" Version="2.3.2" PrivateAssets="all" />
     <Publicize Include="assembly_valheim" />
     <Reference Include="$(BepInEx)/0Harmony.dll;$(BepInEx)/BepInEx.dll;$(BepInEx)/Mono.Cecil.dll;$(BepInEx)/MonoMod.RuntimeDetour.dll;$(BepInEx)/MonoMod.Utils.dll" Private="false" />
     <Reference Include="$(Managed)/assembly_valheim.dll;$(Managed)/assembly_utils.dll;$(Managed)/UnityEngine.dll;$(Managed)/UnityEngine.CoreModule.dll" Private="false" />

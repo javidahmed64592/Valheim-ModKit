@@ -37,6 +37,11 @@ file = "Core/ConfigReload.cs"
 reason = "has no settings"
 
 [[allowed]]
+repo = "HalfRoof"
+file = "Core/ConfigReload.cs"
+reason = "has no settings"
+
+[[allowed]]
 repo = "DevHarness"
 file = "Core/ConfigReload.cs"
 reason = "has no settings"

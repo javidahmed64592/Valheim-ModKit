@@ -113,6 +113,22 @@ Valheim Performance Optimizations shows the old look
 A map pin loses its colour
    The map sets every pin's colour on each frame. Put the colour in the sprite, or set it again after the map's update.
 
+Changing meshes
+---------------
+
+A mesh can't be read
+   Some, such as all shingle roofs, have ``isReadable`` false: their vertices are only on the graphics card. Copy them
+   back with ``GetVertexBuffer``, ``GetIndexBuffer`` and ``GraphicsBuffer.GetData``: ``MeshReader`` in HalfRoof does
+   this. A dedicated server has no graphics card, so skip it there.
+
+A cut shows as a dark band
+   The game's step between light and dark is hard, and some flat planks have normals that change from one end to the
+   other. After cutting a part out, give the vertices on both sides of the seam the same normal.
+
+A scaled piece is full-size again
+   The game doesn't save the scale of an object's root, unless its ``ZNetView`` has ``m_syncInitialScale``. Scale the
+   objects under the root instead, and move the snap points.
+
 Prefabs outside a world
 -----------------------
 
